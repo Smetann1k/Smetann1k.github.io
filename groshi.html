@@ -3,43 +3,53 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Учет сдачи средств</title>
+    <title>Учет сдачи и расхода средств</title>
     <style>
         body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f4f7f6; color: #333; max-width: 900px; margin: 20px auto; padding: 15px; }
         .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
         h1 { color: #2c3e50; margin: 0; font-size: 24px; }
+        h2 { color: #2c3e50; font-size: 19px; margin: 30px 0 15px 0; }
         .auth-btn { background: #34495e; color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; }
         .auth-btn.logged-in { background: #27ae60; }
         .kassa-container { display: flex; gap: 15px; margin-bottom: 15px; flex-wrap: wrap; }
         .kassa-card { flex: 1; min-width: 160px; background: #fff; padding: 18px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); text-align: center; border-top: 4px solid #3498db; }
         .kassa-card.cash { border-top-color: #2ecc71; }
         .kassa-card.card { border-top-color: #9b59b6; }
+        .kassa-card.expense { border-top-color: #e74c3c; }
         .kassa-card.total { border-top-color: #e67e22; background: #fffaf5; }
         .kassa-title { font-size: 12px; text-transform: uppercase; color: #7f8c8d; margin-bottom: 6px; }
-        .kassa-amount { font-size: 26px; font-weight: bold; color: #2c3e50; }
+        .kassa-amount { font-size: 24px; font-weight: bold; color: #2c3e50; }
+        .kassa-sub { font-size: 11px; color: #95a5a6; margin-top: 4px; }
         .stats-bar { background: #fff; padding: 12px 15px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 20px; display: flex; justify-content: space-around; flex-wrap: wrap; gap: 10px; font-size: 15px; }
         .stat-item span { font-weight: bold; }
         .stat-paid { color: #27ae60; }
         .stat-unpaid { color: #e74c3c; }
         .controls-grid { display: none; grid-template-columns: 1fr 2fr; gap: 15px; margin-bottom: 20px; }
         .controls-grid.visible { display: grid; }
+        .expense-form { display: none; background: #fff; padding: 15px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); gap: 10px; margin-bottom: 15px; flex-wrap: wrap; }
+        .expense-form.visible { display: flex; }
+        .expense-form input[type="text"] { flex: 2; min-width: 180px; }
+        .expense-form input[type="number"] { flex: 1; min-width: 100px; }
+        .expense-form select { flex: 1; min-width: 130px; }
         @media (max-width: 700px) { .controls-grid { grid-template-columns: 1fr; } }
         .panel { background: #fff; padding: 18px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); display: flex; flex-direction: column; gap: 10px; }
         .panel label { font-weight: bold; color: #2c3e50; font-size: 14px; }
         input, textarea, select, button { padding: 9px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; font-family: inherit; }
         textarea { resize: vertical; min-height: 80px; }
         button.add-btn { background: #2ecc71; color: white; border: none; cursor: pointer; font-weight: bold; }
+        button.exp-btn { background: #e74c3c; color: white; border: none; cursor: pointer; font-weight: bold; }
         button.apply-btn { background: #3498db; color: white; border: none; cursor: pointer; font-weight: bold; }
         .search-bar { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; }
         .search-bar input { flex: 2; min-width: 200px; background: #fff; }
         .search-bar select { flex: 1; min-width: 150px; background: #fff; }
-        table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 15px; }
         th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid #eee; }
         th { background: #2c3e50; color: white; }
         tr.paid { background: #eafaf1; }
         tr.unpaid { background: #fdedec; }
+        tr.exp-row { background: #fff8f8; }
         .delete-btn { background: #e74c3c; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; }
-        .clear-all-wrap { text-align: right; margin-top: 15px; display: none; }
+        .clear-all-wrap { text-align: right; margin-top: 10px; display: none; }
         .clear-all-wrap.visible { display: block; }
         .clear-all-btn { background: none; border: 1px solid #e74c3c; color: #e74c3c; padding: 6px 12px; font-size: 13px; cursor: pointer; }
         .loading { text-align: center; padding: 20px; color: #7f8c8d; font-weight: bold; }
@@ -47,14 +57,29 @@
 </head>
 <body>
     <div class="top-bar">
-        <h1>Мониторинг сдачи денег</h1>
+        <h1>Мониторинг сдачи и расхода денег</h1>
         <button class="auth-btn" id="authBtn" onclick="toggleAdmin()">Войти (Админ)</button>
     </div>
 
     <div class="kassa-container">
-        <div class="kassa-card cash"><div class="kassa-title">Касса: Наличные</div><div class="kassa-amount" id="cashTotal">0</div></div>
-        <div class="kassa-card card"><div class="kassa-title">Касса: Безнал</div><div class="kassa-amount" id="cardTotal">0</div></div>
-        <div class="kassa-card total"><div class="kassa-title">Общая касса</div><div class="kassa-amount" id="grandTotal">0</div></div>
+        <div class="kassa-card cash">
+            <div class="kassa-title">Остаток: Наличные</div>
+            <div class="kassa-amount" id="cashTotal">0</div>
+            <div class="kassa-sub" id="cashSub">Сдано: 0 | Расход: 0</div>
+        </div>
+        <div class="kassa-card card">
+            <div class="kassa-title">Остаток: Безнал</div>
+            <div class="kassa-amount" id="cardTotal">0</div>
+            <div class="kassa-sub" id="cardSub">Сдано: 0 | Расход: 0</div>
+        </div>
+        <div class="kassa-card expense">
+            <div class="kassa-title">Всего потрачено</div>
+            <div class="kassa-amount" id="expenseTotal" style="color:#e74c3c;">0</div>
+        </div>
+        <div class="kassa-card total">
+            <div class="kassa-title">Общий остаток</div>
+            <div class="kassa-amount" id="grandTotal">0</div>
+        </div>
     </div>
 
     <div class="stats-bar">
@@ -77,8 +102,8 @@
     </div>
 
     <div class="search-bar">
-        <input type="text" id="searchInput" placeholder="Поиск по ФИО..." oninput="renderTable()">
-        <select id="statusFilter" onchange="renderTable()">
+        <input type="text" id="searchInput" placeholder="Поиск по ФИО..." oninput="renderAll()">
+        <select id="statusFilter" onchange="renderAll()">
             <option value="all">Показать всех</option>
             <option value="unpaid">Только не сдавших</option>
             <option value="paid">Только сдавших</option>
@@ -90,9 +115,26 @@
         <tbody id="tableBody"><tr><td colspan="5" class="loading">Загрузка данных из облака...</td></tr></tbody>
     </table>
 
-    <div class="clear-all-wrap" id="clearAllWrap"><button class="clear-all-btn" onclick="clearAll()">Очистить весь список</button></div>
+    <div class="clear-all-wrap" id="clearAllWrap"><button class="clear-all-btn" onclick="clearAll()">Очистить список людей</button></div>
+
+    <h2>Учет расхода средств</h2>
+    
+    <div class="expense-form" id="expenseForm">
+        <input type="text" id="expTitleInput" placeholder="На что потрачено (например: вода, призы)">
+        <input type="number" id="expAmountInput" placeholder="Сумма" min="0" step="any">
+        <select id="expMethodInput">
+            <option value="cash">💵 Наличные</option>
+            <option value="card">💳 Безнал</option>
+        </select>
+        <button class="exp-btn" onclick="addExpense()">Добавить расход</button>
+    </div>
+
+    <table>
+        <thead><tr><th>№</th><th>На что потрачено</th><th>Сумма</th><th>Откуда списано</th><th id="expActionCol" style="display:none;">Удалить</th></tr></thead>
+        <tbody id="expenseBody"><tr><td colspan="5" class="loading">Расходов пока нет</td></tr></tbody>
+    </table>
     <script type="module">
-         const g = "https://www.gstatic" + ".com/firebasejs/10.8.0/";
+        const g = "https://www.gstatic" + ".com/firebasejs/10.8.0/";
         const { initializeApp } = await import(g + "firebase-app.js");
         const { getDatabase, ref, set, onValue } = await import(g + "firebase-database.js");
 
@@ -106,11 +148,6 @@
             appId: "1:1033525616597:web:85a2794b9b67bd143c675c"
         };
 
-
-
-
-
-        // 2. ПРИДУМАЙТЕ ВАШ ПАРОЛЬ ДЛЯ РЕДАКТИРОВАНИЯ:
         const ADMIN_PASSWORD = "8888";
 
         const app = initializeApp(firebaseConfig);
@@ -118,6 +155,7 @@
         const dataRef = ref(db, 'groshiData');
 
         let records = [];
+        let expenses = [];
         let defaultAmount = 0;
         let isAdmin = localStorage.getItem('isGroshiAdmin') === 'true';
 
@@ -127,17 +165,19 @@
             const data = snapshot.val();
             if (data) {
                 records = data.records || [];
+                expenses = data.expenses || [];
                 defaultAmount = data.defaultAmount || 0;
                 if (defaultAmount > 0) document.getElementById('defaultAmountInput').value = defaultAmount;
             } else {
                 records = [];
+                expenses = [];
             }
-            window.renderTable();
+            window.renderAll();
         });
 
         function saveToCloud() {
             if (!isAdmin) return;
-            set(dataRef, { records: records, defaultAmount: defaultAmount });
+            set(dataRef, { records: records, expenses: expenses, defaultAmount: defaultAmount });
         }
 
         window.toggleAdmin = function() {
@@ -145,14 +185,14 @@
                 isAdmin = false;
                 localStorage.removeItem('isGroshiAdmin');
                 updateAdminUI();
-                window.renderTable();
+                window.renderAll();
             } else {
                 const pass = prompt("Введите пароль администратора:");
                 if (pass === ADMIN_PASSWORD) {
                     isAdmin = true;
                     localStorage.setItem('isGroshiAdmin', 'true');
                     updateAdminUI();
-                    window.renderTable();
+                    window.renderAll();
                 } else if (pass !== null) {
                     alert("Неверный пароль!");
                 }
@@ -162,21 +202,27 @@
         function updateAdminUI() {
             const btn = document.getElementById('authBtn');
             const controls = document.getElementById('adminControls');
+            const expForm = document.getElementById('expenseForm');
             const clearWrap = document.getElementById('clearAllWrap');
             const actionCol = document.getElementById('actionCol');
+            const expActionCol = document.getElementById('expActionCol');
 
             if (isAdmin) {
                 btn.innerText = "Выйти (Режим админа)";
                 btn.classList.add('logged-in');
                 controls.classList.add('visible');
+                expForm.classList.add('visible');
                 clearWrap.classList.add('visible');
                 actionCol.style.display = 'table-cell';
+                expActionCol.style.display = 'table-cell';
             } else {
                 btn.innerText = "Войти (Админ)";
                 btn.classList.remove('logged-in');
                 controls.classList.remove('visible');
+                expForm.classList.remove('visible');
                 clearWrap.classList.remove('visible');
                 actionCol.style.display = 'none';
+                expActionCol.style.display = 'none';
             }
         }
 
@@ -214,20 +260,48 @@
         };
 
         window.clearAll = function() {
-            if (records.length > 0 && confirm('Точно удалить весь список?')) { records = []; saveToCloud(); }
+            if (records.length > 0 && confirm('Точно удалить список людей?')) { records = []; saveToCloud(); }
         };
 
-        window.renderTable = function() {
+        window.addExpense = function() {
+            const title = document.getElementById('expTitleInput').value.trim();
+            const amount = parseFloat(document.getElementById('expAmountInput').value);
+            const method = document.getElementById('expMethodInput').value;
+
+            if (!title) { alert('Укажите, на что потрачены деньги!'); return; }
+            if (!amount || amount <= 0) { alert('Введите корректную сумму расхода!'); return; }
+
+            expenses.push({ id: Date.now(), title: title, amount: amount, method: method });
+            document.getElementById('expTitleInput').value = '';
+            document.getElementById('expAmountInput').value = '';
+            saveToCloud();
+        };
+
+        window.deleteExpense = function(id) {
+            expenses = expenses.filter(x => x.id !== id);
+            saveToCloud();
+        };
+        window.renderAll = function() {
             const tbody = document.getElementById('tableBody');
+            const expBody = document.getElementById('expenseBody');
             const q = document.getElementById('searchInput').value.toLowerCase().trim();
             const f = document.getElementById('statusFilter').value;
+
             tbody.innerHTML = '';
-            let cash = 0, card = 0, paid = 0, unpaid = 0;
+            expBody.innerHTML = '';
+
+            let cashIn = 0, cardIn = 0, paid = 0, unpaid = 0;
+            let cashOut = 0, cardOut = 0;
 
             records.forEach(r => {
-                if (r.method === 'cash') { cash += r.amount; paid++; }
-                else if (r.method === 'card') { card += r.amount; paid++; }
+                if (r.method === 'cash') { cashIn += r.amount; paid++; }
+                else if (r.method === 'card') { cardIn += r.amount; paid++; }
                 else { unpaid++; }
+            });
+
+            expenses.forEach(e => {
+                if (e.method === 'cash') cashOut += e.amount;
+                else if (e.method === 'card') cardOut += e.amount;
             });
 
             const filtered = records.filter(r => {
@@ -244,10 +318,7 @@
             filtered.forEach((r, i) => {
                 const tr = document.createElement('tr');
                 tr.className = r.method !== 'unpaid' ? 'paid' : 'unpaid';
-                
-                let statusText = '❌ Не сдал';
-                if (r.method === 'cash') statusText = '💵 Нал';
-                if (r.method === 'card') statusText = '💳 Безнал';
+                let statusText = r.method === 'cash' ? '💵 Нал' : (r.method === 'card' ? '💳 Безнал' : '❌ Не сдал');
 
                 if (isAdmin) {
                     tr.innerHTML = '<td>' + (i + 1) + '</td>' +
@@ -268,9 +339,44 @@
                 tbody.appendChild(tr);
             });
 
-            document.getElementById('cashTotal').innerText = cash.toLocaleString('ru-RU');
-            document.getElementById('cardTotal').innerText = card.toLocaleString('ru-RU');
-            document.getElementById('grandTotal').innerText = (cash + card).toLocaleString('ru-RU');
+            if (expenses.length === 0) {
+                expBody.innerHTML = '<tr><td colspan="5" class="loading">Расходов пока нет</td></tr>';
+            }
+
+            expenses.forEach((e, i) => {
+                const tr = document.createElement('tr');
+                tr.className = 'exp-row';
+                const methodText = e.method === 'cash' ? '💵 Наличные' : '💳 Безнал';
+
+                if (isAdmin) {
+                    tr.innerHTML = '<td>' + (i + 1) + '</td>' +
+                        '<td><strong>' + escapeHtml(e.title) + '</strong></td>' +
+                        '<td style="color:#e74c3c;font-weight:bold;">-' + e.amount + '</td>' +
+                        '<td>' + methodText + '</td>' +
+                        '<td><button class="delete-btn" onclick="deleteExpense(' + e.id + ')">X</button></td>';
+                } else {
+                    tr.innerHTML = '<td>' + (i + 1) + '</td>' +
+                        '<td><strong>' + escapeHtml(e.title) + '</strong></td>' +
+                        '<td style="color:#e74c3c;font-weight:bold;">-' + e.amount + '</td>' +
+                        '<td>' + methodText + '</td>';
+                }
+                expBody.appendChild(tr);
+            });
+
+            const cashLeft = cashIn - cashOut;
+            const cardLeft = cardIn - cardOut;
+            const totalOut = cashOut + cardOut;
+            const grandLeft = cashLeft + cardLeft;
+
+            document.getElementById('cashTotal').innerText = cashLeft.toLocaleString('ru-RU');
+            document.getElementById('cashSub').innerText = 'Сдано: ' + cashIn.toLocaleString('ru-RU') + ' | Расход: ' + cashOut.toLocaleString('ru-RU');
+
+            document.getElementById('cardTotal').innerText = cardLeft.toLocaleString('ru-RU');
+            document.getElementById('cardSub').innerText = 'Сдано: ' + cardIn.toLocaleString('ru-RU') + ' | Расход: ' + cardOut.toLocaleString('ru-RU');
+
+            document.getElementById('expenseTotal').innerText = totalOut.toLocaleString('ru-RU');
+            document.getElementById('grandTotal').innerText = grandLeft.toLocaleString('ru-RU');
+
             document.getElementById('totalPeople').innerText = records.length;
             document.getElementById('paidPeople').innerText = paid;
             document.getElementById('unpaidPeople').innerText = unpaid;
@@ -284,3 +390,4 @@
     </script>
 </body>
 </html>
+
