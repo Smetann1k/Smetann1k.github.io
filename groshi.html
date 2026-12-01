@@ -55,6 +55,9 @@
         .clear-all-wrap.visible { display: block; }
         .clear-all-btn { background: none; border: 1px solid #e74c3c; color: #e74c3c; padding: 6px 12px; font-size: 13px; cursor: pointer; }
         .loading { text-align: center; padding: 20px; color: #7f8c8d; font-weight: bold; }
+        .logs-section { display: none; margin-top: 40px; border-top: 2px dashed #ccc; padding-top: 15px; }
+        .logs-section.visible { display: block; }
+        .log-badge { background: #34495e; color: white; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
     </style>
 </head>
 <body>
@@ -118,13 +121,12 @@
     </table>
 
     <div class="clear-all-wrap" id="clearAllWrap"><button class="clear-all-btn" onclick="clearAll()">Очистить список людей</button></div>
-
     <h2>Перенос денег между кассами</h2>
     
     <div class="inline-form" id="transferForm">
         <select id="trfDirInput">
-            <option value="cash_to_card">💵 Наличные ➔ 💳 Безнал (положили на карту)</option>
-            <option value="card_to_cash">💳 Безнал ➔ 💵 Наличные (сняли с карты)</option>
+            <option value="cash_to_card">Наличные -> Безнал (положили на карту)</option>
+            <option value="card_to_cash">Безнал -> Наличные (сняли с карты)</option>
         </select>
         <input type="number" id="trfAmountInput" placeholder="Сумма переноса" min="0" step="any">
         <input type="text" id="trfNoteInput" placeholder="Комментарий (необязательно)">
@@ -142,8 +144,8 @@
         <input type="text" id="expTitleInput" placeholder="На что потрачено (например: вода, призы)">
         <input type="number" id="expAmountInput" placeholder="Сумма" min="0" step="any">
         <select id="expMethodInput">
-            <option value="cash">💵 Наличные</option>
-            <option value="card">💳 Безнал</option>
+            <option value="cash">Наличные</option>
+            <option value="card">Безнал</option>
         </select>
         <button class="exp-btn" onclick="addExpense()">Добавить расход</button>
     </div>
@@ -152,6 +154,17 @@
         <thead><tr><th>№</th><th>На что потрачено</th><th>Сумма</th><th>Откуда списано</th><th id="expActionCol" style="display:none;">Удалить</th></tr></thead>
         <tbody id="expenseBody"><tr><td colspan="5" class="loading">Расходов пока нет</td></tr></tbody>
     </table>
+
+    <div class="logs-section" id="logsSection">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h2 style="margin:0;">История изменений (только для супервайзера)</h2>
+            <button class="clear-all-btn" onclick="clearLogs()">Очистить историю</button>
+        </div>
+        <table>
+            <thead><tr><th>Время</th><th>Кто</th><th>Действие</th></tr></thead>
+            <tbody id="logsBody"><tr><td colspan="3" class="loading">Записей пока нет</td></tr></tbody>
+        </table>
+    </div>
     <script type="module">
         const g = "https://www.gstatic" + ".com/firebasejs/10.8.0/";
         const { initializeApp } = await import(g + "firebase-app.js");
@@ -168,16 +181,16 @@
         };
 
         const ADMIN_PASSWORD = "8888";
+        const SUPERVISOR_PASSWORD = "5232";
 
         const app = initializeApp(firebaseConfig);
         const db = getDatabase(app);
         const dataRef = ref(db, 'groshiData');
 
-        let records = [];
-        let expenses = [];
-        let transfers = [];
+        let records = [], expenses = [], transfers = [], logs = [];
         let defaultAmount = 0;
-        let isAdmin = localStorage.getItem('isGroshiAdmin') === 'true';
+        let role = localStorage.getItem('groshiRole') || 'guest';
+        let adminName = localStorage.getItem('groshiAdminName') || 'Админ';
 
         updateAdminUI();
 
@@ -187,32 +200,52 @@
                 records = data.records || [];
                 expenses = data.expenses || [];
                 transfers = data.transfers || [];
+                logs = data.logs || [];
                 defaultAmount = data.defaultAmount || 0;
                 if (defaultAmount > 0) document.getElementById('defaultAmountInput').value = defaultAmount;
             } else {
-                records = [];
-                expenses = [];
-                transfers = [];
+                records = []; expenses = []; transfers = []; logs = [];
             }
             window.renderAll();
         });
 
+        function canEdit() { return role === 'admin' || role === 'supervisor'; }
+
+        function addLog(actionText) {
+            const now = new Date();
+            const timeStr = now.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' }) + ' ' +
+                            now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+            logs.unshift({ time: timeStr, user: adminName, action: actionText });
+            if (logs.length > 100) logs.pop();
+        }
+
         function saveToCloud() {
-            if (!isAdmin) return;
-            set(dataRef, { records: records, expenses: expenses, transfers: transfers, defaultAmount: defaultAmount });
+            if (!canEdit()) return;
+            set(dataRef, { records: records, expenses: expenses, transfers: transfers, logs: logs, defaultAmount: defaultAmount });
         }
 
         window.toggleAdmin = function() {
-            if (isAdmin) {
-                isAdmin = false;
-                localStorage.removeItem('isGroshiAdmin');
+            if (canEdit()) {
+                role = 'guest';
+                localStorage.removeItem('groshiRole');
                 updateAdminUI();
                 window.renderAll();
             } else {
-                const pass = prompt("Введите пароль администратора:");
-                if (pass === ADMIN_PASSWORD) {
-                    isAdmin = true;
-                    localStorage.setItem('isGroshiAdmin', 'true');
+                const pass = prompt("Введите пароль (админа или супервайзера):");
+                if (pass === SUPERVISOR_PASSWORD) {
+                    const nameInput = prompt("Вход как Супервайзер. Ваше имя:", adminName);
+                    adminName = (nameInput && nameInput.trim()) ? nameInput.trim() + " (Супервайзер)" : "Супервайзер";
+                    role = 'supervisor';
+                    localStorage.setItem('groshiRole', 'supervisor');
+                    localStorage.setItem('groshiAdminName', adminName);
+                    updateAdminUI();
+                    window.renderAll();
+                } else if (pass === ADMIN_PASSWORD) {
+                    const nameInput = prompt("Введите ваше имя (для отчета):", adminName.replace(" (Супервайзер)", ""));
+                    adminName = (nameInput && nameInput.trim()) ? nameInput.trim() : "Админ";
+                    role = 'admin';
+                    localStorage.setItem('groshiRole', 'admin');
+                    localStorage.setItem('groshiAdminName', adminName);
                     updateAdminUI();
                     window.renderAll();
                 } else if (pass !== null) {
@@ -223,41 +256,24 @@
 
         function updateAdminUI() {
             const btn = document.getElementById('authBtn');
-            const controls = document.getElementById('adminControls');
-            const expForm = document.getElementById('expenseForm');
-            const trfForm = document.getElementById('transferForm');
-            const clearWrap = document.getElementById('clearAllWrap');
-            const actionCol = document.getElementById('actionCol');
-            const expActionCol = document.getElementById('expActionCol');
-            const trfActionCol = document.getElementById('trfActionCol');
-
-            if (isAdmin) {
-                btn.innerText = "Выйти (Режим админа)";
-                btn.classList.add('logged-in');
-                controls.classList.add('visible');
-                expForm.classList.add('visible');
-                trfForm.classList.add('visible');
-                clearWrap.classList.add('visible');
-                actionCol.style.display = 'table-cell';
-                expActionCol.style.display = 'table-cell';
-                trfActionCol.style.display = 'table-cell';
-            } else {
-                btn.innerText = "Войти (Админ)";
-                btn.classList.remove('logged-in');
-                controls.classList.remove('visible');
-                expForm.classList.remove('visible');
-                trfForm.classList.remove('visible');
-                clearWrap.classList.remove('visible');
-                actionCol.style.display = 'none';
-                expActionCol.style.display = 'none';
-                trfActionCol.style.display = 'none';
-            }
+            const show = canEdit() ? 'visible' : '';
+            const cell = canEdit() ? 'table-cell' : 'none';
+            btn.innerText = canEdit() ? "Выйти (" + adminName + ")" : "Войти (Админ)";
+            btn.className = canEdit() ? "auth-btn logged-in" : "auth-btn";
+            document.getElementById('adminControls').className = "controls-grid " + show;
+            document.getElementById('expenseForm').className = "inline-form " + show;
+            document.getElementById('transferForm').className = "inline-form " + show;
+            document.getElementById('clearAllWrap').className = "clear-all-wrap " + show;
+            document.getElementById('logsSection').className = role === 'supervisor' ? "logs-section visible" : "logs-section";
+            document.getElementById('actionCol').style.display = cell;
+            document.getElementById('expActionCol').style.display = cell;
+            document.getElementById('trfActionCol').style.display = cell;
         }
-
         window.applyAmountToAll = function() {
             const val = document.getElementById('defaultAmountInput').value;
             defaultAmount = val ? parseFloat(val) : 0;
             records.forEach(r => r.amount = defaultAmount);
+            addLog('Установил общую сумму: ' + defaultAmount);
             saveToCloud();
         };
 
@@ -269,93 +285,97 @@
             if (lines.length === 0) { alert('Вставьте хотя бы одно ФИО!'); return; }
             lines.forEach((fio, idx) => records.push({ id: Date.now() + idx, fio: fio, amount: defaultAmount, method: 'unpaid' }));
             document.getElementById('bulkFioInput').value = '';
+            addLog('Добавил людей в список: ' + lines.length + ' чел.');
             saveToCloud();
         };
 
         window.updateMethod = function(id, m) {
             const r = records.find(x => x.id === id);
-            if (r) { r.method = m; saveToCloud(); }
+            if (r) {
+                const labels = { unpaid: 'Не сдал', cash: 'Нал', card: 'Безнал' };
+                r.method = m;
+                addLog('Изменил статус (' + r.fio + ') -> ' + labels[m]);
+                saveToCloud();
+            }
         };
 
         window.updateAmount = function(id, a) {
             const r = records.find(x => x.id === id);
-            if (r) { r.amount = parseFloat(a) || 0; saveToCloud(); }
+            if (r) {
+                const newVal = parseFloat(a) || 0;
+                addLog('Изменил сумму (' + r.fio + '): ' + r.amount + ' -> ' + newVal);
+                r.amount = newVal;
+                saveToCloud();
+            }
         };
 
         window.deleteRecord = function(id) {
-            records = records.filter(x => x.id !== id);
-            saveToCloud();
+            const r = records.find(x => x.id === id);
+            if (r) { addLog('Удалил: ' + r.fio); records = records.filter(x => x.id !== id); saveToCloud(); }
         };
 
         window.clearAll = function() {
-            if (records.length > 0 && confirm('Точно удалить список людей?')) { records = []; saveToCloud(); }
+            if (records.length > 0 && confirm('Удалить список людей?')) { addLog('Очистил список людей'); records = []; saveToCloud(); }
         };
 
         window.addTransfer = function() {
             const dir = document.getElementById('trfDirInput').value;
             const amount = parseFloat(document.getElementById('trfAmountInput').value);
             const note = document.getElementById('trfNoteInput').value.trim();
-
-            if (!amount || amount <= 0) { alert('Введите корректную сумму переноса!'); return; }
-
+            if (!amount || amount <= 0) { alert('Введите сумму переноса!'); return; }
             transfers.push({ id: Date.now(), dir: dir, amount: amount, note: note });
+            addLog('Перенос (' + (dir === 'cash_to_card' ? 'Нал -> Безнал' : 'Безнал -> Нал') + '): ' + amount);
             document.getElementById('trfAmountInput').value = '';
             document.getElementById('trfNoteInput').value = '';
             saveToCloud();
         };
 
         window.deleteTransfer = function(id) {
-            transfers = transfers.filter(x => x.id !== id);
-            saveToCloud();
+            const t = transfers.find(x => x.id === id);
+            if (t) { addLog('Удалил перенос: ' + t.amount); transfers = transfers.filter(x => x.id !== id); saveToCloud(); }
         };
 
         window.addExpense = function() {
             const title = document.getElementById('expTitleInput').value.trim();
             const amount = parseFloat(document.getElementById('expAmountInput').value);
             const method = document.getElementById('expMethodInput').value;
-
-            if (!title) { alert('Укажите, на что потрачены деньги!'); return; }
-            if (!amount || amount <= 0) { alert('Введите корректную сумму расхода!'); return; }
-
+            if (!title || !amount || amount <= 0) { alert('Заполните название и сумму расхода!'); return; }
             expenses.push({ id: Date.now(), title: title, amount: amount, method: method });
+            addLog('Расход: ' + title + ' (-' + amount + ')');
             document.getElementById('expTitleInput').value = '';
             document.getElementById('expAmountInput').value = '';
             saveToCloud();
         };
 
         window.deleteExpense = function(id) {
-            expenses = expenses.filter(x => x.id !== id);
-            saveToCloud();
+            const e = expenses.find(x => x.id === id);
+            if (e) { addLog('Удалил расход: ' + e.title); expenses = expenses.filter(x => x.id !== id); saveToCloud(); }
+        };
+
+        window.clearLogs = function() {
+            if (role === 'supervisor' && logs.length > 0 && confirm('Очистить историю?')) { logs = []; saveToCloud(); }
         };
         window.renderAll = function() {
             const tbody = document.getElementById('tableBody');
             const trfBody = document.getElementById('transferBody');
             const expBody = document.getElementById('expenseBody');
+            const logsBody = document.getElementById('logsBody');
             const q = document.getElementById('searchInput').value.toLowerCase().trim();
             const f = document.getElementById('statusFilter').value;
+            const edit = canEdit();
 
-            tbody.innerHTML = '';
-            trfBody.innerHTML = '';
-            expBody.innerHTML = '';
-
-            let cashIn = 0, cardIn = 0, paid = 0, unpaid = 0;
-            let cashOut = 0, cardOut = 0;
-            let cashDelta = 0, cardDelta = 0;
+            tbody.innerHTML = ''; trfBody.innerHTML = ''; expBody.innerHTML = ''; logsBody.innerHTML = '';
+            let cashIn = 0, cardIn = 0, paid = 0, unpaid = 0, cashOut = 0, cardOut = 0, cashDelta = 0, cardDelta = 0;
 
             records.forEach(r => {
                 if (r.method === 'cash') { cashIn += r.amount; paid++; }
                 else if (r.method === 'card') { cardIn += r.amount; paid++; }
                 else { unpaid++; }
             });
-
-            expenses.forEach(e => {
-                if (e.method === 'cash') cashOut += e.amount;
-                else if (e.method === 'card') cardOut += e.amount;
-            });
-
+            expenses.forEach(e => { if (e.method === 'cash') cashOut += e.amount; else cardOut += e.amount; });
             transfers.forEach(t => {
                 if (t.dir === 'cash_to_card') { cashDelta -= t.amount; cardDelta += t.amount; }
-                else if (t.dir === 'card_to_cash') { cardDelta -= t.amount; cashDelta += t.amount; }
+                else { cardDelta -= t.amount; cashDelta += t.amount; }
             });
 
             const filtered = records.filter(r => {
@@ -365,107 +385,64 @@
                 return r.fio.toLowerCase().includes(q);
             });
 
-            if (filtered.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" class="loading">Список пуст</td></tr>';
-            }
-
+            if (filtered.length === 0) tbody.innerHTML = '<tr><td colspan="5" class="loading">Список пуст</td></tr>';
             filtered.forEach((r, i) => {
                 const tr = document.createElement('tr');
                 tr.className = r.method !== 'unpaid' ? 'paid' : 'unpaid';
-                let statusText = r.method === 'cash' ? '💵 Нал' : (r.method === 'card' ? '💳 Безнал' : '❌ Не сдал');
-
-                if (isAdmin) {
-                    tr.innerHTML = '<td>' + (i + 1) + '</td>' +
-                        '<td><strong>' + escapeHtml(r.fio) + '</strong></td>' +
-                        '<td><input type="number" value="' + r.amount + '" onchange="updateAmount(' + r.id + ', this.value)" style="width:75px;padding:5px;"></td>' +
-                        '<td><select onchange="updateMethod(' + r.id + ', this.value)">' +
-                        '<option value="unpaid"' + (r.method === 'unpaid' ? ' selected' : '') + '>❌ Не сдал</option>' +
-                        '<option value="cash"' + (r.method === 'cash' ? ' selected' : '') + '>💵 Нал</option>' +
-                        '<option value="card"' + (r.method === 'card' ? ' selected' : '') + '>💳 Безнал</option>' +
-                        '</select></td>' +
-                        '<td><button class="delete-btn" onclick="deleteRecord(' + r.id + ')">X</button></td>';
-                } else {
-                    tr.innerHTML = '<td>' + (i + 1) + '</td>' +
-                        '<td><strong>' + escapeHtml(r.fio) + '</strong></td>' +
-                        '<td>' + r.amount + '</td>' +
-                        '<td>' + statusText + '</td>';
-                }
+                const st = r.method === 'cash' ? 'Нал' : (r.method === 'card' ? 'Безнал' : 'Не сдал');
+                tr.innerHTML = '<td>' + (i + 1) + '</td><td><strong>' + escapeHtml(r.fio) + '</strong></td>' +
+                    (edit ? '<td><input type="number" value="' + r.amount + '" onchange="updateAmount(' + r.id + ', this.value)" style="width:75px;padding:5px;"></td>' +
+                    '<td><select onchange="updateMethod(' + r.id + ', this.value)">' +
+                    '<option value="unpaid"' + (r.method === 'unpaid' ? ' selected' : '') + '>Не сдал</option>' +
+                    '<option value="cash"' + (r.method === 'cash' ? ' selected' : '') + '>Нал</option>' +
+                    '<option value="card"' + (r.method === 'card' ? ' selected' : '') + '>Безнал</option></select></td>' +
+                    '<td><button class="delete-btn" onclick="deleteRecord(' + r.id + ')">X</button></td>'
+                    : '<td>' + r.amount + '</td><td>' + st + '</td>');
                 tbody.appendChild(tr);
             });
 
-            if (transfers.length === 0) {
-                trfBody.innerHTML = '<tr><td colspan="5" class="loading">Переносов между кассами не было</td></tr>';
-            }
-
+            if (transfers.length === 0) trfBody.innerHTML = '<tr><td colspan="5" class="loading">Переносов не было</td></tr>';
             transfers.forEach((t, i) => {
                 const tr = document.createElement('tr');
                 tr.className = 'trf-row';
-                const dirText = t.dir === 'cash_to_card' ? '💵 Наличные ➔ 💳 Безнал' : '💳 Безнал ➔ 💵 Наличные';
-                const noteText = t.note ? escapeHtml(t.note) : '—';
-
-                if (isAdmin) {
-                    tr.innerHTML = '<td>' + (i + 1) + '</td>' +
-                        '<td><strong>' + dirText + '</strong></td>' +
-                        '<td style="color:#8e44ad;font-weight:bold;">' + t.amount + '</td>' +
-                        '<td>' + noteText + '</td>' +
-                        '<td><button class="delete-btn" onclick="deleteTransfer(' + t.id + ')">X</button></td>';
-                } else {
-                    tr.innerHTML = '<td>' + (i + 1) + '</td>' +
-                        '<td><strong>' + dirText + '</strong></td>' +
-                        '<td style="color:#8e44ad;font-weight:bold;">' + t.amount + '</td>' +
-                        '<td>' + noteText + '</td>';
-                }
+                const dir = t.dir === 'cash_to_card' ? 'Наличные -> Безнал' : 'Безнал -> Наличные';
+                tr.innerHTML = '<td>' + (i + 1) + '</td><td><strong>' + dir + '</strong></td><td style="color:#8e44ad;font-weight:bold;">' + t.amount + '</td><td>' + (t.note ? escapeHtml(t.note) : '-') + '</td>' +
+                    (edit ? '<td><button class="delete-btn" onclick="deleteTransfer(' + t.id + ')">X</button></td>' : '');
                 trfBody.appendChild(tr);
             });
 
-            if (expenses.length === 0) {
-                expBody.innerHTML = '<tr><td colspan="5" class="loading">Расходов пока нет</td></tr>';
-            }
-
+            if (expenses.length === 0) expBody.innerHTML = '<tr><td colspan="5" class="loading">Расходов пока нет</td></tr>';
             expenses.forEach((e, i) => {
                 const tr = document.createElement('tr');
                 tr.className = 'exp-row';
-                const methodText = e.method === 'cash' ? '💵 Наличные' : '💳 Безнал';
-
-                if (isAdmin) {
-                    tr.innerHTML = '<td>' + (i + 1) + '</td>' +
-                        '<td><strong>' + escapeHtml(e.title) + '</strong></td>' +
-                        '<td style="color:#e74c3c;font-weight:bold;">-' + e.amount + '</td>' +
-                        '<td>' + methodText + '</td>' +
-                        '<td><button class="delete-btn" onclick="deleteExpense(' + e.id + ')">X</button></td>';
-                } else {
-                    tr.innerHTML = '<td>' + (i + 1) + '</td>' +
-                        '<td><strong>' + escapeHtml(e.title) + '</strong></td>' +
-                        '<td style="color:#e74c3c;font-weight:bold;">-' + e.amount + '</td>' +
-                        '<td>' + methodText + '</td>';
-                }
+                tr.innerHTML = '<td>' + (i + 1) + '</td><td><strong>' + escapeHtml(e.title) + '</strong></td><td style="color:#e74c3c;font-weight:bold;">-' + e.amount + '</td><td>' + (e.method === 'cash' ? 'Наличные' : 'Безнал') + '</td>' +
+                    (edit ? '<td><button class="delete-btn" onclick="deleteExpense(' + e.id + ')">X</button></td>' : '');
                 expBody.appendChild(tr);
             });
 
+            if (role === 'supervisor') {
+                if (logs.length === 0) logsBody.innerHTML = '<tr><td colspan="3" class="loading">Записей пока нет</td></tr>';
+                else logs.forEach(l => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = '<td style="color:#7f8c8d;font-size:13px;">' + escapeHtml(l.time) + '</td><td><span class="log-badge">' + escapeHtml(l.user) + '</span></td><td>' + escapeHtml(l.action) + '</td>';
+                    logsBody.appendChild(tr);
+                });
+            }
+
             const cashLeft = cashIn - cashOut + cashDelta;
             const cardLeft = cardIn - cardOut + cardDelta;
-            const totalOut = cashOut + cardOut;
-            const grandLeft = cashLeft + cardLeft;
-
             document.getElementById('cashTotal').innerText = cashLeft.toLocaleString('ru-RU');
             document.getElementById('cashSub').innerText = 'Сдано: ' + cashIn.toLocaleString('ru-RU') + ' | Расход: ' + cashOut.toLocaleString('ru-RU');
-
             document.getElementById('cardTotal').innerText = cardLeft.toLocaleString('ru-RU');
             document.getElementById('cardSub').innerText = 'Сдано: ' + cardIn.toLocaleString('ru-RU') + ' | Расход: ' + cardOut.toLocaleString('ru-RU');
-
-            document.getElementById('expenseTotal').innerText = totalOut.toLocaleString('ru-RU');
-            document.getElementById('grandTotal').innerText = grandLeft.toLocaleString('ru-RU');
-
+            document.getElementById('expenseTotal').innerText = (cashOut + cardOut).toLocaleString('ru-RU');
+            document.getElementById('grandTotal').innerText = (cashLeft + cardLeft).toLocaleString('ru-RU');
             document.getElementById('totalPeople').innerText = records.length;
             document.getElementById('paidPeople').innerText = paid;
             document.getElementById('unpaidPeople').innerText = unpaid;
         };
 
-        function escapeHtml(t) {
-            const d = document.createElement('div');
-            d.textContent = t;
-            return d.innerHTML;
-        }
+        function escapeHtml(t) { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
     </script>
 </body>
 </html>
