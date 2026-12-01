@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Учет сдачи и расхода средств</title>
@@ -27,11 +26,11 @@
         .stat-unpaid { color: #e74c3c; }
         .controls-grid { display: none; grid-template-columns: 1fr 2fr; gap: 15px; margin-bottom: 20px; }
         .controls-grid.visible { display: grid; }
-        .expense-form { display: none; background: #fff; padding: 15px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); gap: 10px; margin-bottom: 15px; flex-wrap: wrap; }
-        .expense-form.visible { display: flex; }
-        .expense-form input[type="text"] { flex: 2; min-width: 180px; }
-        .expense-form input[type="number"] { flex: 1; min-width: 100px; }
-        .expense-form select { flex: 1; min-width: 130px; }
+        .inline-form { display: none; background: #fff; padding: 15px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); gap: 10px; margin-bottom: 15px; flex-wrap: wrap; }
+        .inline-form.visible { display: flex; }
+        .inline-form input[type="text"] { flex: 2; min-width: 180px; }
+        .inline-form input[type="number"] { flex: 1; min-width: 100px; }
+        .inline-form select { flex: 1; min-width: 150px; }
         @media (max-width: 700px) { .controls-grid { grid-template-columns: 1fr; } }
         .panel { background: #fff; padding: 18px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); display: flex; flex-direction: column; gap: 10px; }
         .panel label { font-weight: bold; color: #2c3e50; font-size: 14px; }
@@ -39,6 +38,7 @@
         textarea { resize: vertical; min-height: 80px; }
         button.add-btn { background: #2ecc71; color: white; border: none; cursor: pointer; font-weight: bold; }
         button.exp-btn { background: #e74c3c; color: white; border: none; cursor: pointer; font-weight: bold; }
+        button.trf-btn { background: #8e44ad; color: white; border: none; cursor: pointer; font-weight: bold; }
         button.apply-btn { background: #3498db; color: white; border: none; cursor: pointer; font-weight: bold; }
         .search-bar { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; }
         .search-bar input { flex: 2; min-width: 200px; background: #fff; }
@@ -49,6 +49,7 @@
         tr.paid { background: #eafaf1; }
         tr.unpaid { background: #fdedec; }
         tr.exp-row { background: #fff8f8; }
+        tr.trf-row { background: #f9f5ff; }
         .delete-btn { background: #e74c3c; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; }
         .clear-all-wrap { text-align: right; margin-top: 10px; display: none; }
         .clear-all-wrap.visible { display: block; }
@@ -118,9 +119,26 @@
 
     <div class="clear-all-wrap" id="clearAllWrap"><button class="clear-all-btn" onclick="clearAll()">Очистить список людей</button></div>
 
+    <h2>Перенос денег между кассами</h2>
+    
+    <div class="inline-form" id="transferForm">
+        <select id="trfDirInput">
+            <option value="cash_to_card">💵 Наличные ➔ 💳 Безнал (положили на карту)</option>
+            <option value="card_to_cash">💳 Безнал ➔ 💵 Наличные (сняли с карты)</option>
+        </select>
+        <input type="number" id="trfAmountInput" placeholder="Сумма переноса" min="0" step="any">
+        <input type="text" id="trfNoteInput" placeholder="Комментарий (необязательно)">
+        <button class="trf-btn" onclick="addTransfer()">Перенести</button>
+    </div>
+
+    <table>
+        <thead><tr><th>№</th><th>Направление</th><th>Сумма</th><th>Комментарий</th><th id="trfActionCol" style="display:none;">Удалить</th></tr></thead>
+        <tbody id="transferBody"><tr><td colspan="5" class="loading">Переносов между кассами не было</td></tr></tbody>
+    </table>
+
     <h2>Учет расхода средств</h2>
     
-    <div class="expense-form" id="expenseForm">
+    <div class="inline-form" id="expenseForm">
         <input type="text" id="expTitleInput" placeholder="На что потрачено (например: вода, призы)">
         <input type="number" id="expAmountInput" placeholder="Сумма" min="0" step="any">
         <select id="expMethodInput">
@@ -157,6 +175,7 @@
 
         let records = [];
         let expenses = [];
+        let transfers = [];
         let defaultAmount = 0;
         let isAdmin = localStorage.getItem('isGroshiAdmin') === 'true';
 
@@ -167,18 +186,20 @@
             if (data) {
                 records = data.records || [];
                 expenses = data.expenses || [];
+                transfers = data.transfers || [];
                 defaultAmount = data.defaultAmount || 0;
                 if (defaultAmount > 0) document.getElementById('defaultAmountInput').value = defaultAmount;
             } else {
                 records = [];
                 expenses = [];
+                transfers = [];
             }
             window.renderAll();
         });
 
         function saveToCloud() {
             if (!isAdmin) return;
-            set(dataRef, { records: records, expenses: expenses, defaultAmount: defaultAmount });
+            set(dataRef, { records: records, expenses: expenses, transfers: transfers, defaultAmount: defaultAmount });
         }
 
         window.toggleAdmin = function() {
@@ -204,26 +225,32 @@
             const btn = document.getElementById('authBtn');
             const controls = document.getElementById('adminControls');
             const expForm = document.getElementById('expenseForm');
+            const trfForm = document.getElementById('transferForm');
             const clearWrap = document.getElementById('clearAllWrap');
             const actionCol = document.getElementById('actionCol');
             const expActionCol = document.getElementById('expActionCol');
+            const trfActionCol = document.getElementById('trfActionCol');
 
             if (isAdmin) {
                 btn.innerText = "Выйти (Режим админа)";
                 btn.classList.add('logged-in');
                 controls.classList.add('visible');
                 expForm.classList.add('visible');
+                trfForm.classList.add('visible');
                 clearWrap.classList.add('visible');
                 actionCol.style.display = 'table-cell';
                 expActionCol.style.display = 'table-cell';
+                trfActionCol.style.display = 'table-cell';
             } else {
                 btn.innerText = "Войти (Админ)";
                 btn.classList.remove('logged-in');
                 controls.classList.remove('visible');
                 expForm.classList.remove('visible');
+                trfForm.classList.remove('visible');
                 clearWrap.classList.remove('visible');
                 actionCol.style.display = 'none';
                 expActionCol.style.display = 'none';
+                trfActionCol.style.display = 'none';
             }
         }
 
@@ -264,6 +291,24 @@
             if (records.length > 0 && confirm('Точно удалить список людей?')) { records = []; saveToCloud(); }
         };
 
+        window.addTransfer = function() {
+            const dir = document.getElementById('trfDirInput').value;
+            const amount = parseFloat(document.getElementById('trfAmountInput').value);
+            const note = document.getElementById('trfNoteInput').value.trim();
+
+            if (!amount || amount <= 0) { alert('Введите корректную сумму переноса!'); return; }
+
+            transfers.push({ id: Date.now(), dir: dir, amount: amount, note: note });
+            document.getElementById('trfAmountInput').value = '';
+            document.getElementById('trfNoteInput').value = '';
+            saveToCloud();
+        };
+
+        window.deleteTransfer = function(id) {
+            transfers = transfers.filter(x => x.id !== id);
+            saveToCloud();
+        };
+
         window.addExpense = function() {
             const title = document.getElementById('expTitleInput').value.trim();
             const amount = parseFloat(document.getElementById('expAmountInput').value);
@@ -284,15 +329,18 @@
         };
         window.renderAll = function() {
             const tbody = document.getElementById('tableBody');
+            const trfBody = document.getElementById('transferBody');
             const expBody = document.getElementById('expenseBody');
             const q = document.getElementById('searchInput').value.toLowerCase().trim();
             const f = document.getElementById('statusFilter').value;
 
             tbody.innerHTML = '';
+            trfBody.innerHTML = '';
             expBody.innerHTML = '';
 
             let cashIn = 0, cardIn = 0, paid = 0, unpaid = 0;
             let cashOut = 0, cardOut = 0;
+            let cashDelta = 0, cardDelta = 0;
 
             records.forEach(r => {
                 if (r.method === 'cash') { cashIn += r.amount; paid++; }
@@ -303,6 +351,11 @@
             expenses.forEach(e => {
                 if (e.method === 'cash') cashOut += e.amount;
                 else if (e.method === 'card') cardOut += e.amount;
+            });
+
+            transfers.forEach(t => {
+                if (t.dir === 'cash_to_card') { cashDelta -= t.amount; cardDelta += t.amount; }
+                else if (t.dir === 'card_to_cash') { cardDelta -= t.amount; cashDelta += t.amount; }
             });
 
             const filtered = records.filter(r => {
@@ -340,6 +393,31 @@
                 tbody.appendChild(tr);
             });
 
+            if (transfers.length === 0) {
+                trfBody.innerHTML = '<tr><td colspan="5" class="loading">Переносов между кассами не было</td></tr>';
+            }
+
+            transfers.forEach((t, i) => {
+                const tr = document.createElement('tr');
+                tr.className = 'trf-row';
+                const dirText = t.dir === 'cash_to_card' ? '💵 Наличные ➔ 💳 Безнал' : '💳 Безнал ➔ 💵 Наличные';
+                const noteText = t.note ? escapeHtml(t.note) : '—';
+
+                if (isAdmin) {
+                    tr.innerHTML = '<td>' + (i + 1) + '</td>' +
+                        '<td><strong>' + dirText + '</strong></td>' +
+                        '<td style="color:#8e44ad;font-weight:bold;">' + t.amount + '</td>' +
+                        '<td>' + noteText + '</td>' +
+                        '<td><button class="delete-btn" onclick="deleteTransfer(' + t.id + ')">X</button></td>';
+                } else {
+                    tr.innerHTML = '<td>' + (i + 1) + '</td>' +
+                        '<td><strong>' + dirText + '</strong></td>' +
+                        '<td style="color:#8e44ad;font-weight:bold;">' + t.amount + '</td>' +
+                        '<td>' + noteText + '</td>';
+                }
+                trfBody.appendChild(tr);
+            });
+
             if (expenses.length === 0) {
                 expBody.innerHTML = '<tr><td colspan="5" class="loading">Расходов пока нет</td></tr>';
             }
@@ -364,8 +442,8 @@
                 expBody.appendChild(tr);
             });
 
-            const cashLeft = cashIn - cashOut;
-            const cardLeft = cardIn - cardOut;
+            const cashLeft = cashIn - cashOut + cashDelta;
+            const cardLeft = cardIn - cardOut + cardDelta;
             const totalOut = cashOut + cardOut;
             const grandLeft = cashLeft + cardLeft;
 
@@ -391,4 +469,3 @@
     </script>
 </body>
 </html>
-
