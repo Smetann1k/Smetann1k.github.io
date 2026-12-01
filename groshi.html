@@ -92,20 +92,20 @@
 
     <div class="clear-all-wrap" id="clearAllWrap"><button class="clear-all-btn" onclick="clearAll()">Очистить весь список</button></div>
     <script type="module">
-        import { initializeApp } from "https://gstatic.com";
-        import { getDatabase, ref, set, onValue } from "https://gstatic.com";
+         const g = "https://www.gstatic" + ".com/firebasejs/10.8.0/";
+        const { initializeApp } = await import(g + "firebase-app.js");
+        const { getDatabase, ref, set, onValue } = await import(g + "firebase-database.js");
 
-        // 1. ВСТАВЬТЕ СЮДА НАСТРОЙКИ ВАШЕГО FIREBASE:
         const firebaseConfig = {
             apiKey: "AIzaSyBkd2PQRGU7koTzZWi-SqBSV-s-0bMZhqM",
-            authDomain: "://firebaseapp.com",
-            databaseURL: "https://firebaseio.com",
+            authDomain: "groshi-c32af." + "firebaseapp.com",
+            databaseURL: "https://groshi-c32af-default-rtdb." + "firebaseio.com",
             projectId: "groshi-c32af",
-            storageBucket: "groshi-c32af.firebasestorage.app",
+            storageBucket: "groshi-c32af." + "firebasestorage.app",
             messagingSenderId: "1033525616597",
-            appId: "1:1033525616597:web:85a2794b9b67bd143c675c",
-            measurementId: "G-1N45YLS7SX"
+            appId: "1:1033525616597:web:85a2794b9b67bd143c675c"
         };
+
 
 
 
