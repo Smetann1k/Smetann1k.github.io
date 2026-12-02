@@ -165,7 +165,7 @@
             min-width: 220px;
         }
         th.sticky-col { background: #f8fafc; z-index: 11; }
-        .date-header { text-align: center; min-width: 90px; position: relative; }
+        .date-header { text-align: center; min-width: 115px; position: relative; }
         .date-header .time { display: block; font-size: 0.75rem; color: var(--text-muted); font-weight: 400; }
         .del-col-btn { background: none; color: var(--danger); padding: 0 4px; font-size: 0.75rem; margin-top: 4px; }
         .del-col-btn:hover { background: var(--danger-bg); }
@@ -248,6 +248,11 @@
                         <label>Время начала:</label>
                         <input type="time" id="repTime" value="18:00">
                     </div>
+                                        <div class="form-group admin-only hidden-admin">
+                        <label>Время окончания:</label>
+                        <input type="time" id="repEndTime" value="20:00">
+                    </div>
+
                     <div class="form-group admin-only hidden-admin">
                         <button onclick="addRehearsalSession()" style="width: 100%;">+ Добавить дату/время</button>
                     </div>
@@ -592,22 +597,25 @@
             }
         };
 
-        window.addRehearsalSession = async function() {
+             window.addRehearsalSession = async function() {
             if (currentRole === 'guest') return;
             const journal = journalsList.find(j => j.id === activeJournalId);
             if (!journal) return alert('Выберите журнал!');
 
             const dateVal = document.getElementById('repDate').value;
             const timeVal = document.getElementById('repTime').value;
+            const endTimeVal = document.getElementById('repEndTime').value;
             if (!dateVal) return alert('Укажите дату репетиции!');
 
             if (!journal.sessions) journal.sessions = [];
-            journal.sessions.push({ id: 's_' + Date.now(), date: dateVal, time: timeVal || '--:--' });
+            const timeRange = (timeVal || '--:--') + (endTimeVal ? ' – ' + endTimeVal : '');
+            journal.sessions.push({ id: 's_' + Date.now(), date: dateVal, time: timeRange });
             journal.sessions.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
 
-            addLog('РЕПЕТИЦИЯ', 'Добавлена репетиция (' + dateVal + ' ' + timeVal + ') в "' + journal.name + '"');
+            addLog('РЕПЕТИЦИЯ', 'Добавлена репетиция (' + dateVal + ' ' + timeRange + ') в "' + journal.name + '"');
             await saveToCloud();
         };
+
 
         window.removeSession = async function(sessionId) {
             if (currentRole === 'guest') return;
