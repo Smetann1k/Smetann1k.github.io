@@ -157,7 +157,7 @@
 
     <div class="logs-section" id="logsSection">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <h2 style="margin:0;">История изменений (только для супервайзера)</h2>
+            <h2 style="margin:0;">История изменений (только для разработчика)</h2>
             <button class="clear-all-btn" onclick="clearLogs()">Очистить историю</button>
         </div>
         <table>
@@ -234,7 +234,7 @@
                 const pass = prompt("Введите пароль (админа или разработчика ):");
                 if (pass === SUPERVISOR_PASSWORD) {
                     const nameInput = prompt("Вход как Разработчик. Ваше имя:", adminName);
-                    adminName = (nameInput && nameInput.trim()) ? nameInput.trim() + " (Супервайзер)" : "Супервайзер";
+                    adminName = (nameInput && nameInput.trim()) ? nameInput.trim() + " (Разработчик)" : "Разработчик";
                     role = 'supervisor';
                     localStorage.setItem('groshiRole', 'supervisor');
                     localStorage.setItem('groshiAdminName', adminName);
