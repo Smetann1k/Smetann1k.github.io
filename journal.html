@@ -334,11 +334,12 @@
         </div>
     </div>
     <script type="module">
-             import { initializeApp } from "https://unpkg.com/firebase@10.12.2/firebase-app.js";
+              import { initializeApp } from "https://esm.sh/firebase@10.12.2/app";
         import { 
             getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, 
             addDoc, onSnapshot, query, orderBy, limit, getDocs, writeBatch 
-        } from "https://unpkg.com/firebase@10.12.2/firebase-firestore.js";
+        } from "https://esm.sh/firebase@10.12.2/firestore";
+
 
 
         // ВСТАВЬТЕ ВАШ КОНФИГ FIREBASE СЮДА
