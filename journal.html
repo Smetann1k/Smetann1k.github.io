@@ -6,211 +6,66 @@
     <title>Журнал репетиций | Firebase Cloud</title>
     <style>
         :root {
-            --bg-main: #f4f6f9;
-            --bg-card: #ffffff;
-            --primary: #2563eb;
-            --primary-hover: #1d4ed8;
-            --danger: #dc2626;
-            --danger-bg: #fee2e2;
-            --success: #16a34a;
-            --warning: #d97706;
-            --dev: #7c3aed;
-            --text-main: #1e293b;
-            --text-muted: #64748b;
-            --border: #e2e8f0;
+            --bg-main: #f4f6f9; --bg-card: #ffffff; --primary: #2563eb; --primary-hover: #1d4ed8;
+            --danger: #dc2626; --danger-bg: #fee2e2; --dev: #7c3aed; --text-main: #1e293b;
+            --text-muted: #64748b; --border: #e2e8f0;
         }
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        }
-        body {
-            background-color: var(--bg-main);
-            color: var(--text-main);
-            line-height: 1.5;
-        }
-        header {
-            background-color: var(--bg-card);
-            border-bottom: 1px solid var(--border);
-            padding: 1rem 2rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 1rem;
-            position: sticky;
-            top: 0;
-            z-index: 100;
-        }
-        .logo {
-            font-size: 1.25rem;
-            font-weight: 700;
-            color: var(--primary);
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            flex-wrap: wrap;
-        }
-        .role-badge {
-            padding: 0.25rem 0.75rem;
-            border-radius: 999px;
-            font-size: 0.85rem;
-            font-weight: 600;
-            background: #e2e8f0;
-            color: var(--text-main);
-        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background: var(--bg-main); color: var(--text-main); line-height: 1.5; }
+        header { background: var(--bg-card); border-bottom: 1px solid var(--border); padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; position: sticky; top: 0; z-index: 100; }
+        .logo { font-size: 1.2rem; font-weight: 700; color: var(--primary); display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+        .role-badge { padding: 0.25rem 0.75rem; border-radius: 999px; font-size: 0.85rem; font-weight: 600; background: #e2e8f0; }
         .role-badge.admin { background: #dbeafe; color: var(--primary); }
         .role-badge.dev { background: #ede9fe; color: var(--dev); }
-        .sync-status {
-            font-size: 0.8rem;
-            padding: 0.2rem 0.6rem;
-            border-radius: 6px;
-            background: #fef3c7;
-            color: #b45309;
-            font-weight: 500;
-        }
+        .sync-status { font-size: 0.8rem; padding: 0.2rem 0.6rem; border-radius: 6px; background: #fef3c7; color: #b45309; font-weight: 500; }
         .sync-status.online { background: #dcfce7; color: #15803d; }
         .sync-status.error { background: #fee2e2; color: #b91c1c; }
-        .header-controls { display: flex; align-items: center; gap: 0.75rem; }
-        button {
-            cursor: pointer;
-            border: none;
-            border-radius: 6px;
-            padding: 0.5rem 1rem;
-            font-size: 0.9rem;
-            font-weight: 500;
-            transition: all 0.2s;
-            background: var(--primary);
-            color: white;
-        }
+        button { cursor: pointer; border: none; border-radius: 6px; padding: 0.5rem 1rem; font-size: 0.9rem; font-weight: 500; background: var(--primary); color: #fff; transition: 0.2s; }
         button:hover { background: var(--primary-hover); }
         button.secondary { background: #e2e8f0; color: var(--text-main); }
         button.secondary:hover { background: #cbd5e1; }
-        button.danger { background: var(--danger); color: white; }
+        button.danger { background: var(--danger); color: #fff; }
         button.danger:hover { background: #b91c1c; }
-        button.dev-btn { background: var(--dev); color: white; }
-        button.dev-btn:hover { background: #6d28d9; }
-        input, select, textarea {
-            padding: 0.5rem 0.75rem;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            font-size: 0.95rem;
-            width: 100%;
-            outline: none;
-        }
+        button.dev-btn { background: var(--dev); color: #fff; }
+        input, select, textarea { padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; font-size: 0.95rem; width: 100%; outline: none; }
         input:focus, select:focus, textarea:focus { border-color: var(--primary); }
-        .tabs {
-            display: flex;
-            gap: 0.5rem;
-            padding: 1rem 2rem 0;
-            border-bottom: 1px solid var(--border);
-            background: var(--bg-card);
-        }
-        .tab-btn {
-            background: transparent;
-            color: var(--text-muted);
-            border-bottom: 2px solid transparent;
-            border-radius: 0;
-            padding: 0.75rem 1.25rem;
-            font-weight: 600;
-        }
-        .tab-btn:hover { background: #f8fafc; color: var(--text-main); }
+        .tabs { display: flex; gap: 0.5rem; padding: 0.75rem 2rem 0; border-bottom: 1px solid var(--border); background: var(--bg-card); overflow-x: auto; }
+        .tab-btn { background: transparent; color: var(--text-muted); border-bottom: 2px solid transparent; border-radius: 0; padding: 0.75rem 1.25rem; font-weight: 600; white-space: nowrap; }
         .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
-        .container { max-width: 1400px; margin: 1.5rem auto; padding: 0 2rem; }
+        .container { max-width: 1400px; margin: 1.5rem auto; padding: 0 1.5rem; }
         .tab-content { display: none; }
         .tab-content.active { display: block; }
-        .card {
-            background: var(--bg-card);
-            border-radius: 8px;
-            border: 1px solid var(--border);
-            padding: 1.5rem;
-            margin-bottom: 1.5rem;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-        }
-        .card-title {
-            font-size: 1.1rem;
-            font-weight: 600;
-            margin-bottom: 1rem;
-            padding-bottom: 0.5rem;
-            border-bottom: 1px solid var(--border);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .journal-toolbar {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 1rem;
-            align-items: end;
-            margin-bottom: 1.5rem;
-        }
-        .form-group label {
-            display: block;
-            font-size: 0.85rem;
-            font-weight: 600;
-            margin-bottom: 0.35rem;
-            color: var(--text-muted);
-        }
+        .card { background: var(--bg-card); border-radius: 8px; border: 1px solid var(--border); padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .card-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+        .journal-toolbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; align-items: end; margin-bottom: 1.25rem; }
+        .form-group label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 0.3rem; color: var(--text-muted); }
         .table-wrapper { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
-        table { width: 100%; border-collapse: collapse; text-align: left; background: white; }
-        th, td { padding: 0.75rem; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); }
-        th { background: #f8fafc; font-weight: 600; font-size: 0.85rem; white-space: nowrap; }
-        .sticky-col {
-            position: sticky;
-            left: 0;
-            background: #ffffff;
-            z-index: 10;
-            font-weight: 500;
-            min-width: 220px;
-        }
+        table { width: 100%; border-collapse: collapse; text-align: left; background: #fff; }
+        th, td { padding: 0.65rem 0.75rem; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); }
+        th { background: #f8fafc; font-weight: 600; font-size: 0.85rem; }
+        .sticky-col { position: sticky; left: 0; background: #fff; z-index: 10; font-weight: 500; min-width: 210px; }
         th.sticky-col { background: #f8fafc; z-index: 11; }
-        .date-header { text-align: center; min-width: 115px; position: relative; }
+        .date-header { text-align: center; min-width: 135px; vertical-align: top; }
         .date-header .time { display: block; font-size: 0.75rem; color: var(--text-muted); font-weight: 400; }
+        .date-header .comment { display: block; font-size: 0.75rem; color: var(--primary); font-weight: 500; margin-top: 3px; white-space: normal; max-width: 150px; margin-inline: auto; line-height: 1.2; }
+        .date-header .comment.editable { cursor: pointer; text-decoration: underline dotted; }
         .del-col-btn { background: none; color: var(--danger); padding: 0 4px; font-size: 0.75rem; margin-top: 4px; }
-        .del-col-btn:hover { background: var(--danger-bg); }
-        .att-cell { text-align: center; font-weight: 700; font-size: 1.1rem; user-select: none; transition: background 0.15s; }
+        .att-cell { text-align: center; font-weight: 700; font-size: 1.1rem; user-select: none; }
         .att-cell.editable { cursor: pointer; }
         .att-cell.editable:hover { background: #f1f5f9; }
-        .att-cell.absent { background-color: var(--danger-bg); color: var(--danger); }
-        .att-cell.absent.editable:hover { background-color: #fecaca; }
-        .person-row:hover .sticky-col { background-color: #f8fafc; }
+        .att-cell.absent { background: var(--danger-bg); color: var(--danger); }
         .del-person-btn { float: right; background: none; color: var(--text-muted); padding: 2px 6px; font-size: 0.8rem; }
         .del-person-btn:hover { color: var(--danger); background: var(--danger-bg); }
-        .log-console {
-            background: #0f172a;
-            color: #e2e8f0;
-            font-family: monospace;
-            padding: 1rem;
-            border-radius: 6px;
-            height: 400px;
-            overflow-y: auto;
-            font-size: 0.85rem;
-        }
-        .log-entry { margin-bottom: 0.4rem; border-bottom: 1px solid #1e293b; padding-bottom: 0.25rem; }
-        .log-time { color: #94a3b8; }
-        .log-role { color: #38bdf8; font-weight: bold; }
-        .log-action { color: #a7f3d0; }
-        .modal-backdrop {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: rgba(15, 23, 42, 0.5);
-            z-index: 999;
-            justify-content: center;
-            align-items: center;
-        }
+        .dev-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; max-height: 380px; }
+        .dev-table th { background: #334155; color: #fff; position: sticky; top: 0; }
+        .badge-who { background: #334155; color: #fff; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 0.78rem; white-space: nowrap; }
+        .badge-visit { background: #9333ea; color: #fff; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 0.78rem; white-space: nowrap; }
+        .admin-chip { display: inline-flex; align-items: center; gap: 6px; background: #e2e8f0; padding: 4px 10px; border-radius: 999px; font-size: 0.85rem; font-weight: 500; margin: 4px; }
+        .admin-chip button { background: none; color: var(--danger); padding: 0 2px; font-size: 0.85rem; }
+        .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); z-index: 999; justify-content: center; align-items: center; padding: 1rem; }
         .modal-backdrop.open { display: flex; }
-        .modal {
-            background: white;
-            padding: 1.5rem;
-            border-radius: 8px;
-            width: 100%;
-            max-width: 400px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
-        }
-        .hidden-admin { display: none !important; }
-        .hidden-dev { display: none !important; }
+        .modal { background: #fff; padding: 1.5rem; border-radius: 8px; width: 100%; max-width: 400px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        .hidden-admin, .hidden-dev { display: none !important; }
     </style>
 </head>
 <body>
@@ -220,16 +75,16 @@
             <span id="roleBadge" class="role-badge">Режим: Просмотр</span>
             <span id="syncStatus" class="sync-status">Подключение к Firebase...</span>
         </div>
-        <div class="header-controls">
+        <div style="display: flex; gap: 0.5rem;">
             <button id="loginBtn" onclick="openAuthModal()">Войти (Админ / Dev)</button>
-            <button id="logoutBtn" class="secondary hidden-admin" onclick="logout()">Выйти из режима</button>
+            <button id="logoutBtn" class="secondary hidden-admin" onclick="logout()">Выйти</button>
         </div>
     </header>
 
     <nav class="tabs">
         <button class="tab-btn active" onclick="switchTab('tab-journal', this)">📅 Журналы и посещаемость</button>
-        <button class="tab-btn admin-only hidden-admin" onclick="switchTab('tab-people', this)">👥 Добавление людей и журналов</button>
-        <button class="tab-btn dev-only hidden-dev" onclick="switchTab('tab-dev', this)">🛠 Логи и Firebase БД (Dev)</button>
+        <button class="tab-btn admin-only hidden-admin" onclick="switchTab('tab-people', this)">👥 Люди и журналы</button>
+        <button class="tab-btn dev-only hidden-dev" onclick="switchTab('tab-dev', this)">🛠 Панель разработчика</button>
     </nav>
 
     <div class="container">
@@ -241,95 +96,118 @@
                         <select id="journalSelect" onchange="selectJournal(this.value)"></select>
                     </div>
                     <div class="form-group admin-only hidden-admin">
-                        <label>Дата репетиции:</label>
+                        <label>Дата:</label>
                         <input type="date" id="repDate">
                     </div>
                     <div class="form-group admin-only hidden-admin">
-                        <label>Время начала:</label>
+                        <label>Начало:</label>
                         <input type="time" id="repTime" value="18:00">
                     </div>
-                                        <div class="form-group admin-only hidden-admin">
-                        <label>Время окончания:</label>
+                    <div class="form-group admin-only hidden-admin">
+                        <label>Окончание:</label>
                         <input type="time" id="repEndTime" value="20:00">
                     </div>
-
                     <div class="form-group admin-only hidden-admin">
-                        <button onclick="addRehearsalSession()" style="width: 100%;">+ Добавить дату/время</button>
+                        <label>Комментарий к репетиции:</label>
+                        <input type="text" id="repComment" placeholder="Напр: Прогон 1 акта">
+                    </div>
+                    <div class="form-group admin-only hidden-admin">
+                        <button onclick="addRehearsalSession()" style="width: 100%;">+ Добавить</button>
                     </div>
                 </div>
 
-                <div id="journalInfoBar" style="margin-bottom: 1rem; font-size: 0.9rem; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
-                    <span>Подсказка: пустая ячейка означает <b>«был»</b>, отметка <b>«н»</b> — пропуск. <span class="admin-only hidden-admin">(Кликните по ячейке, чтобы изменить)</span></span>
-                    <button class="danger admin-only hidden-admin" style="padding: 0.25rem 0.6rem; font-size: 0.8rem;" onclick="deleteCurrentJournal()">Удалить этот журнал</button>
+                <div style="margin-bottom: 1rem; font-size: 0.88rem; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
+                    <span>Пустая ячейка — <b>«был»</b>, отметка <b>«н»</b> — пропуск. <span class="admin-only hidden-admin">(Кликните по ячейке для отметки или по комментарию для правки)</span></span>
+                    <button class="danger admin-only hidden-admin" style="padding: 0.25rem 0.6rem; font-size: 0.8rem;" onclick="deleteCurrentJournal()">Удалить журнал</button>
                 </div>
 
                 <div class="table-wrapper" id="journalTableContainer">
-                    <div style="padding: 2rem; text-align: center; color: var(--text-muted);">Загрузка данных из облака Firebase...</div>
+                    <div style="padding: 2rem; text-align: center; color: var(--text-muted);">Загрузка данных из Firebase...</div>
                 </div>
             </div>
         </div>
 
         <div id="tab-people" class="tab-content">
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 1.5rem;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem;">
                 <div class="card">
                     <div class="card-title">1. Создать новый журнал</div>
                     <div class="form-group" style="margin-bottom: 1rem;">
-                        <label>Название журнала (например: «Основной состав» или «Мюзикл 2026»):</label>
-                        <input type="text" id="newJournalName" placeholder="Введите название...">
+                        <label>Название журнала:</label>
+                        <input type="text" id="newJournalName" placeholder="Например: Основной состав">
                     </div>
-                    <button onclick="createNewJournal()">Создать журнал в Firebase</button>
+                    <button onclick="createNewJournal()">Создать журнал</button>
                 </div>
-
                 <div class="card">
-                    <div class="card-title">2. Добавить людей в определенный журнал</div>
+                    <div class="card-title">2. Добавить людей списком</div>
                     <div class="form-group" style="margin-bottom: 1rem;">
-                        <label>В какой журнал добавить:</label>
+                        <label>В какой журнал:</label>
                         <select id="targetJournalSelect"></select>
                     </div>
                     <div class="form-group" style="margin-bottom: 1rem;">
-                        <label>Вставьте список людей (каждый с новой строки или через запятую):</label>
-                        <textarea id="bulkPeopleInput" rows="8" placeholder="1. Иванов Иван&#10;2. Петрова Анна&#10;Сидоров Алексей&#10;Смирнова Елена"></textarea>
+                        <label>Список людей (каждый с новой строки или через запятую):</label>
+                        <textarea id="bulkPeopleInput" rows="7" placeholder="1. Иванов Иван&#10;2. Петрова Анна"></textarea>
                     </div>
-                    <button onclick="bulkAddPeople()">Распознать список и добавить по одному</button>
+                    <button onclick="bulkAddPeople()">Распознать и добавить</button>
                 </div>
             </div>
         </div>
-
         <div id="tab-dev" class="tab-content">
             <div class="card">
-                <div class="card-title">
-                    <span>Управление облачной БД Firebase (JSON)</span>
+                <div class="card-title">Управление именами администраторов</div>
+                <div style="display: flex; gap: 0.5rem; max-width: 450px; margin-bottom: 1rem;">
+                    <input type="text" id="newAdminNameInput" placeholder="Введите имя (напр. Анна или Smetannik)">
+                    <button onclick="addAdminName()">Добавить</button>
                 </div>
-                <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem;">
-                    <button class="dev-btn" onclick="exportDB()">⬇ Скачать резервную копию БД (.json)</button>
-                    <button class="secondary" onclick="document.getElementById('importFile').click()">⬆ Загрузить БД в Firebase из файла</button>
-                    <input type="file" id="importFile" accept=".json" style="display: none;" onchange="importDB(event)">
-                    <button class="danger" onclick="resetDB()">⚠ Очистить все коллекции в Firebase</button>
-                </div>
-                <details>
-                    <summary style="cursor: pointer; font-weight: 600; color: var(--primary);">Показать текущий снимок данных из Firestore</summary>
-                    <pre id="rawDbView" style="background: #f1f5f9; padding: 1rem; border-radius: 6px; margin-top: 0.5rem; overflow-x: auto; font-size: 0.8rem;"></pre>
-                </details>
+                <div id="adminNamesList"></div>
             </div>
 
             <div class="card">
                 <div class="card-title">
-                    <span>Системные логи действий (Firebase Collection: logs)</span>
-                    <button class="secondary" style="padding: 0.25rem 0.6rem; font-size: 0.8rem;" onclick="clearLogs()">Очистить логи в облаке</button>
+                    <span>История изменений (только для разработчика)</span>
+                    <button class="secondary" style="padding: 0.25rem 0.6rem; font-size: 0.8rem;" onclick="clearLogs()">Очистить</button>
                 </div>
-                <div class="log-console" id="logConsole"></div>
+                <div class="dev-table-wrap">
+                    <table class="dev-table">
+                        <thead><tr><th>Время</th><th>Кто</th><th>Действие</th></tr></thead>
+                        <tbody id="logsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">
+                    <span>Журнал посещений (только для разработчика)</span>
+                    <button class="secondary" style="padding: 0.25rem 0.6rem; font-size: 0.8rem;" onclick="clearVisits()">Очистить</button>
+                </div>
+                <div class="dev-table-wrap">
+                    <table class="dev-table">
+                        <thead><tr><th>Время</th><th>IP-адрес</th><th>Устройство / Браузер</th><th>Роль</th></tr></thead>
+                        <tbody id="visitsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Резервное копирование БД</div>
+                <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                    <button class="dev-btn" onclick="exportDB()">⬇ Скачать JSON</button>
+                    <button class="secondary" onclick="document.getElementById('importFile').click()">⬆ Загрузить JSON</button>
+                    <input type="file" id="importFile" accept=".json" style="display: none;" onchange="importDB(event)">
+                    <button class="danger" onclick="resetDB()">⚠ Сбросить всё</button>
+                </div>
             </div>
         </div>
     </div>
 
     <div class="modal-backdrop" id="authModal">
         <div class="modal">
-            <h3 style="margin-bottom: 1rem;">Авторизация в системе</h3>
-            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
-                Пароль админа: <b>admin</b><br>
-                Пароль разработчика: <b>dev</b>
-            </p>
+            <h3 style="margin-bottom: 1rem;">Авторизация</h3>
+            <div class="form-group" style="margin-bottom: 0.75rem;">
+                <label>Ваше имя (для входа в режим Админа):</label>
+                <select id="loginNameSelect"></select>
+            </div>
             <div class="form-group" style="margin-bottom: 1rem;">
+                <label>Пароль доступа:</label>
                 <input type="password" id="passwordInput" placeholder="Введите пароль..." onkeydown="if(event.key==='Enter') checkPassword()">
             </div>
             <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
@@ -338,7 +216,7 @@
             </div>
         </div>
     </div>
-        <script type="module">
+    <script type="module">
         const g = "https://www.gstatic" + ".com/firebasejs/10.8.0/";
         const { initializeApp } = await import(g + "firebase-app.js");
         const { getDatabase, ref, set, onValue } = await import(g + "firebase-database.js");
@@ -355,436 +233,403 @@
 
         const PASSWORDS = { admin: '8888', dev: '5232' };
         let currentRole = 'guest';
+        let currentUserName = 'Гость';
         let activeJournalId = null;
         let journalsList = [];
         let logsList = [];
+        let adminNames = ['Smetannik'];
+        let visitsList = [];
 
         const statusEl = document.getElementById('syncStatus');
         const app = initializeApp(firebaseConfig);
         const db = getDatabase(app);
         const dataRef = ref(db, 'rehearsalJournalData');
+        const visitsRef = ref(db, 'rehearsalJournalVisits');
+
+        function getDeviceInfo() {
+            const ua = navigator.userAgent;
+            let os = /iPhone|iPad|iPod/i.test(ua) ? "iPhone / iPad" : /Android/i.test(ua) ? "Android" : /Windows/i.test(ua) ? "Windows" : /Mac/i.test(ua) ? "Mac" : /Linux/i.test(ua) ? "Linux" : "ОС";
+            let br = /YaBrowser/i.test(ua) ? "Яндекс" : /Edg/i.test(ua) ? "Edge" : /OPR|Opera/i.test(ua) ? "Opera" : /Chrome/i.test(ua) ? "Chrome" : /Safari/i.test(ua) ? "Safari" : /Firefox/i.test(ua) ? "Firefox" : "Браузер";
+            return os + " (" + br + ")";
+        }
+
+        function getNowStr() {
+            const d = new Date();
+            return String(d.getDate()).padStart(2,'0') + "." + String(d.getMonth()+1).padStart(2,'0') + " " + String(d.getHours()).padStart(2,'0') + ":" + String(d.getMinutes()).padStart(2,'0');
+        }
+
+        async function logVisit(customLabel) {
+            let ip = "Не определен";
+            try { const r = await fetch("https://ipify.org"); ip = (await r.json()).ip || ip; } catch (e) {}
+            const roleLabel = customLabel || (currentRole === 'dev' ? 'Разработчик (' + currentUserName + ')' : currentRole === 'admin' ? 'Админ (' + currentUserName + ')' : 'Гость (Просмотр)');
+            visitsList.unshift({ timeStr: getNowStr(), ip: ip, device: getDeviceInfo(), role: roleLabel });
+            if (visitsList.length > 200) visitsList.pop();
+            await set(visitsRef, visitsList);
+        }
+
+        onValue(visitsRef, (snap) => {
+            visitsList = Array.isArray(snap.val()) ? snap.val() : [];
+            renderVisits();
+        });
 
         onValue(dataRef, (snapshot) => {
             statusEl.textContent = "● Синхронизировано с Firebase";
             statusEl.className = "sync-status online";
-
             const val = snapshot.val() || {};
             journalsList = Array.isArray(val.journals) ? val.journals : [];
             logsList = Array.isArray(val.logs) ? val.logs : [];
+            adminNames = Array.isArray(val.adminNames) && val.adminNames.length > 0 ? val.adminNames : ['Smetannik'];
 
-            if (journalsList.length > 0 && !journalsList.some(j => j.id === activeJournalId)) {
-                activeJournalId = journalsList[0].id;
-            } else if (journalsList.length === 0) {
-                activeJournalId = null;
-            }
+            if (journalsList.length > 0 && !journalsList.some(j => j.id === activeJournalId)) activeJournalId = journalsList[0].id;
+            else if (journalsList.length === 0) activeJournalId = null;
 
             populateJournalSelects();
             renderJournalTable();
             renderLogs();
-            updateRawDbView();
-        }, (error) => {
-            statusEl.textContent = "Ошибка БД: " + error.message;
+            renderAdminNames();
+        }, (err) => {
+            statusEl.textContent = "Ошибка БД: " + err.message;
             statusEl.className = "sync-status error";
         });
 
+        logVisit();
+
         async function saveToCloud() {
-            await set(dataRef, {
-                journals: journalsList,
-                logs: logsList
-            });
+            await set(dataRef, { journals: journalsList, logs: logsList, adminNames: adminNames });
         }
 
-        function addLog(action, details) {
-            const now = new Date();
-            const timeStr = now.toLocaleDateString('ru-RU') + ' ' + now.toLocaleTimeString('ru-RU');
-            logsList.unshift({
-                timeStr: timeStr,
-                role: currentRole.toUpperCase(),
-                action: action,
-                details: details
-            });
+        function addLog(details) {
+            const who = currentRole === 'dev' ? currentUserName + ' (Разработчик)' : currentUserName + ' (Админ)';
+            logsList.unshift({ timeStr: getNowStr(), who: who, details: details });
             if (logsList.length > 200) logsList.pop();
         }
-
         window.openAuthModal = function() {
-            document.getElementById('authModal').classList.add('open');
+            const sel = document.getElementById('loginNameSelect');
+            sel.innerHTML = adminNames.map(n => '<option value="' + escapeHtml(n) + '">' + escapeHtml(n) + '</option>').join('');
             document.getElementById('passwordInput').value = '';
+            document.getElementById('authModal').classList.add('open');
             document.getElementById('passwordInput').focus();
         };
 
-        window.closeAuthModal = function() {
-            document.getElementById('authModal').classList.remove('open');
-        };
+        window.closeAuthModal = () => document.getElementById('authModal').classList.remove('open');
 
         window.checkPassword = async function() {
             const pass = document.getElementById('passwordInput').value.trim();
+            const selectedName = document.getElementById('loginNameSelect').value || 'Админ';
             if (pass === PASSWORDS.admin) {
+                if (!adminNames.includes(selectedName)) return alert('Имя не найдено в списке разрешенных!');
                 currentRole = 'admin';
-                addLog('АВТОРИЗАЦИЯ', 'Вход в режим Администратора');
+                currentUserName = selectedName;
+                addLog('Вход в режим Админа');
                 await saveToCloud();
+                logVisit('Админ (' + currentUserName + ')');
                 closeAuthModal();
                 updateUI();
             } else if (pass === PASSWORDS.dev) {
                 currentRole = 'dev';
-                addLog('АВТОРИЗАЦИЯ', 'Вход в режим Разработчика');
+                currentUserName = selectedName || 'Smetannik';
+                addLog('Вход в режим Разработчика');
                 await saveToCloud();
+                logVisit('Разработчик (' + currentUserName + ')');
                 closeAuthModal();
                 updateUI();
-            } else {
-                alert('Неверный пароль!');
-            }
+            } else alert('Неверный пароль!');
         };
 
         window.logout = async function() {
-            addLog('АВТОРИЗАЦИЯ', 'Выход из режима (' + currentRole + ')');
+            addLog('Выход из режима');
             await saveToCloud();
             currentRole = 'guest';
+            currentUserName = 'Гость';
             switchTab('tab-journal', document.querySelector('.tab-btn'));
             updateUI();
         };
 
-        window.switchTab = function(tabId, btnElement) {
+        window.switchTab = function(tabId, btn) {
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
             document.getElementById(tabId).classList.add('active');
-            if (btnElement) btnElement.classList.add('active');
-            if (tabId === 'tab-dev') {
-                renderLogs();
-                updateRawDbView();
-            }
+            if (btn) btn.classList.add('active');
         };
+
         function updateUI() {
             const badge = document.getElementById('roleBadge');
-            const loginBtn = document.getElementById('loginBtn');
-            const logoutBtn = document.getElementById('logoutBtn');
-
             badge.className = 'role-badge';
             if (currentRole === 'guest') {
                 badge.textContent = 'Режим: Просмотр';
-                loginBtn.style.display = 'inline-block';
-                logoutBtn.classList.add('hidden-admin');
-            } else if (currentRole === 'admin') {
-                badge.textContent = 'Режим: Администратор';
-                badge.classList.add('admin');
-                loginBtn.style.display = 'none';
-                logoutBtn.classList.remove('hidden-admin');
-            } else if (currentRole === 'dev') {
-                badge.textContent = 'Режим: Разработчик';
-                badge.classList.add('dev');
-                loginBtn.style.display = 'none';
-                logoutBtn.classList.remove('hidden-admin');
+                document.getElementById('loginBtn').style.display = 'inline-block';
+                document.getElementById('logoutBtn').classList.add('hidden-admin');
+            } else {
+                badge.textContent = (currentRole === 'dev' ? 'Разработчик: ' : 'Админ: ') + currentUserName;
+                badge.classList.add(currentRole);
+                document.getElementById('loginBtn').style.display = 'none';
+                document.getElementById('logoutBtn').classList.remove('hidden-admin');
             }
-
-            const isAdminOrDev = (currentRole === 'admin' || currentRole === 'dev');
-            const isDev = (currentRole === 'dev');
-
-            document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden-admin', !isAdminOrDev));
-            document.querySelectorAll('.dev-only').forEach(el => el.classList.toggle('hidden-dev', !isDev));
+            const isAuth = (currentRole === 'admin' || currentRole === 'dev');
+            document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden-admin', !isAuth));
+            document.querySelectorAll('.dev-only').forEach(el => el.classList.toggle('hidden-dev', currentRole !== 'dev'));
             renderJournalTable();
         }
 
         function populateJournalSelects() {
-            const mainSelect = document.getElementById('journalSelect');
-            const targetSelect = document.getElementById('targetJournalSelect');
-            mainSelect.innerHTML = '';
-            targetSelect.innerHTML = '';
-
+            const s1 = document.getElementById('journalSelect');
+            const s2 = document.getElementById('targetJournalSelect');
+            s1.innerHTML = ''; s2.innerHTML = '';
             if (journalsList.length === 0) {
-                mainSelect.innerHTML = '<option value="">Нет созданных журналов</option>';
-                targetSelect.innerHTML = '<option value="">Сначала создайте журнал</option>';
+                s1.innerHTML = '<option value="">Нет созданных журналов</option>';
+                s2.innerHTML = '<option value="">Сначала создайте журнал</option>';
                 return;
             }
-
             journalsList.forEach(j => {
-                const opt1 = new Option(j.name, j.id);
-                if (j.id === activeJournalId) opt1.selected = true;
-                mainSelect.add(opt1);
-
-                const opt2 = new Option(j.name, j.id);
-                if (j.id === activeJournalId) opt2.selected = true;
-                targetSelect.add(opt2);
+                s1.add(new Option(j.name, j.id, false, j.id === activeJournalId));
+                s2.add(new Option(j.name, j.id, false, j.id === activeJournalId));
             });
         }
 
-        window.selectJournal = function(journalId) {
-            activeJournalId = journalId;
-            renderJournalTable();
-        };
+        window.selectJournal = function(id) { activeJournalId = id; renderJournalTable(); };
 
         window.createNewJournal = async function() {
             if (currentRole === 'guest') return;
-            const nameInput = document.getElementById('newJournalName');
-            const name = nameInput.value.trim();
+            const input = document.getElementById('newJournalName');
+            const name = input.value.trim();
             if (!name) return alert('Введите название журнала!');
-
             const newId = 'j_' + Date.now();
-            journalsList.push({
-                id: newId,
-                name: name,
-                people: [],
-                sessions: [],
-                attendance: {}
-            });
+            journalsList.push({ id: newId, name: name, people: [], sessions: [], attendance: {} });
             activeJournalId = newId;
-            nameInput.value = '';
-            addLog('ЖУРНАЛ', 'Создан журнал: "' + name + '"');
+            input.value = '';
+            addLog('Создал журнал "' + name + '"');
             await saveToCloud();
-            alert('Журнал "' + name + '" создан!');
         };
 
         window.deleteCurrentJournal = async function() {
             if (currentRole === 'guest') return;
-            const journal = journalsList.find(j => j.id === activeJournalId);
-            if (!journal) return;
-
-            if (confirm('Удалить журнал "' + journal.name + '" безвозвратно?')) {
-                journalsList = journalsList.filter(j => j.id !== journal.id);
-                addLog('ЖУРНАЛ', 'Удален журнал: "' + journal.name + '"');
+            const j = journalsList.find(x => x.id === activeJournalId);
+            if (j && confirm('Удалить журнал "' + j.name + '"?')) {
+                journalsList = journalsList.filter(x => x.id !== j.id);
+                addLog('Удалил журнал "' + j.name + '"');
                 await saveToCloud();
             }
         };
 
         window.bulkAddPeople = async function() {
             if (currentRole === 'guest') return;
-            const targetId = document.getElementById('targetJournalSelect').value;
-            const journal = journalsList.find(j => j.id === targetId);
-            if (!journal) return alert('Сначала создайте и выберите журнал!');
-
-            const rawText = document.getElementById('bulkPeopleInput').value;
-            if (!rawText.trim()) return alert('Вставьте список людей!');
-
-            if (!journal.people) journal.people = [];
-            const lines = rawText.split(/[\n,;]+/);
-            let addedCount = 0;
-
-            lines.forEach(line => {
-                let cleanName = line.replace(/^[\s\d\.\)\-\•\*]+/, '').trim();
-                if (cleanName.length > 0) {
-                    const exists = journal.people.some(p => p.name.toLowerCase() === cleanName.toLowerCase());
-                    if (!exists) {
-                        journal.people.push({
-                            id: 'p_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
-                            name: cleanName
-                        });
-                        addedCount++;
-                    }
+            const j = journalsList.find(x => x.id === document.getElementById('targetJournalSelect').value);
+            if (!j) return alert('Выберите журнал!');
+            const raw = document.getElementById('bulkPeopleInput').value;
+            if (!raw.trim()) return alert('Вставьте список!');
+            if (!j.people) j.people = [];
+            let count = 0;
+            raw.split(/[\n,;]+/).forEach(line => {
+                const name = line.replace(/^[\s\d\.\)\-\•\*]+/, '').trim();
+                if (name && !j.people.some(p => p.name.toLowerCase() === name.toLowerCase())) {
+                    j.people.push({ id: 'p_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4), name: name });
+                    count++;
                 }
             });
-
-            if (addedCount > 0) {
-                journal.people.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+            if (count > 0) {
+                j.people.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
                 document.getElementById('bulkPeopleInput').value = '';
-                activeJournalId = journal.id;
-                addLog('УЧАСТНИКИ', 'Добавлено ' + addedCount + ' чел. в "' + journal.name + '"');
+                activeJournalId = j.id;
+                addLog('Добавил людей в "' + j.name + '": ' + count + ' чел.');
                 await saveToCloud();
-                alert('Успешно добавлено человек: ' + addedCount);
-            } else {
-                alert('Новых имен не найдено (все уже есть в списке).');
-            }
+                alert('Добавлено: ' + count);
+            } else alert('Новых имен не найдено.');
         };
-
-        window.removePerson = async function(personId) {
+        window.removePerson = async function(pid) {
             if (currentRole === 'guest') return;
-            const journal = journalsList.find(j => j.id === activeJournalId);
-            if (!journal || !journal.people) return;
-            const person = journal.people.find(p => p.id === personId);
-            if (!person) return;
-
-            if (confirm('Удалить участника "' + person.name + '" из журнала?')) {
-                journal.people = journal.people.filter(p => p.id !== personId);
-                addLog('УЧАСТНИКИ', 'Удален участник "' + person.name + '" из "' + journal.name + '"');
+            const j = journalsList.find(x => x.id === activeJournalId);
+            const p = j && j.people ? j.people.find(x => x.id === pid) : null;
+            if (p && confirm('Удалить "' + p.name + '"?')) {
+                j.people = j.people.filter(x => x.id !== pid);
+                addLog('Удалил участника "' + p.name + '" из "' + j.name + '"');
                 await saveToCloud();
             }
         };
 
-             window.addRehearsalSession = async function() {
+        window.addRehearsalSession = async function() {
             if (currentRole === 'guest') return;
-            const journal = journalsList.find(j => j.id === activeJournalId);
-            if (!journal) return alert('Выберите журнал!');
-
+            const j = journalsList.find(x => x.id === activeJournalId);
+            if (!j) return alert('Выберите журнал!');
             const dateVal = document.getElementById('repDate').value;
-            const timeVal = document.getElementById('repTime').value;
-            const endTimeVal = document.getElementById('repEndTime').value;
-            if (!dateVal) return alert('Укажите дату репетиции!');
+            const t1 = document.getElementById('repTime').value;
+            const t2 = document.getElementById('repEndTime').value;
+            const comment = document.getElementById('repComment').value.trim();
+            if (!dateVal) return alert('Укажите дату!');
 
-            if (!journal.sessions) journal.sessions = [];
-            const timeRange = (timeVal || '--:--') + (endTimeVal ? ' – ' + endTimeVal : '');
-            journal.sessions.push({ id: 's_' + Date.now(), date: dateVal, time: timeRange });
-            journal.sessions.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-
-            addLog('РЕПЕТИЦИЯ', 'Добавлена репетиция (' + dateVal + ' ' + timeRange + ') в "' + journal.name + '"');
+            if (!j.sessions) j.sessions = [];
+            const timeRange = (t1 || '--:--') + (t2 ? ' – ' + t2 : '');
+            j.sessions.push({ id: 's_' + Date.now(), date: dateVal, time: timeRange, comment: comment });
+            j.sessions.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+            document.getElementById('repComment').value = '';
+            addLog('Добавил репетицию (' + dateVal + ' ' + timeRange + ') в "' + j.name + '"');
             await saveToCloud();
         };
 
-
-        window.removeSession = async function(sessionId) {
+        window.editSessionComment = async function(sid) {
             if (currentRole === 'guest') return;
-            const journal = journalsList.find(j => j.id === activeJournalId);
-            if (!journal || !journal.sessions) return;
-            const session = journal.sessions.find(s => s.id === sessionId);
-
-            if (confirm('Удалить репетицию от ' + formatDate(session.date) + ' (' + session.time + ')?')) {
-                journal.sessions = journal.sessions.filter(s => s.id !== sessionId);
-                addLog('РЕПЕТИЦИЯ', 'Удалена репетиция (' + session.date + ' ' + session.time + ') из "' + journal.name + '"');
+            const j = journalsList.find(x => x.id === activeJournalId);
+            const s = j && j.sessions ? j.sessions.find(x => x.id === sid) : null;
+            if (!s) return;
+            const newComment = prompt('Комментарий к репетиции (' + formatDate(s.date) + '):', s.comment || '');
+            if (newComment !== null) {
+                s.comment = newComment.trim();
+                addLog('Изменил комментарий к репетиции от ' + formatDate(s.date));
                 await saveToCloud();
             }
         };
 
-        window.toggleAttendance = async function(personId, sessionId) {
+        window.removeSession = async function(sid) {
             if (currentRole === 'guest') return;
-            const journal = journalsList.find(j => j.id === activeJournalId);
-            if (!journal) return;
+            const j = journalsList.find(x => x.id === activeJournalId);
+            const s = j && j.sessions ? j.sessions.find(x => x.id === sid) : null;
+            if (s && confirm('Удалить репетицию от ' + formatDate(s.date) + '?')) {
+                j.sessions = j.sessions.filter(x => x.id !== sid);
+                addLog('Удалил репетицию от ' + formatDate(s.date) + ' в "' + j.name + '"');
+                await saveToCloud();
+            }
+        };
 
-            if (!journal.attendance) journal.attendance = {};
-            const key = personId + '_' + sessionId;
-            const person = journal.people.find(p => p.id === personId);
-            const session = journal.sessions.find(s => s.id === sessionId);
-
-            if (journal.attendance[key]) {
-                delete journal.attendance[key];
-                addLog('ПОСЕЩАЕМОСТЬ', '[' + journal.name + '] ' + person.name + ' (' + formatDate(session.date) + '): снята "н" (БЫЛ)');
+        window.toggleAttendance = async function(pid, sid) {
+            if (currentRole === 'guest') return;
+            const j = journalsList.find(x => x.id === activeJournalId);
+            if (!j) return;
+            if (!j.attendance) j.attendance = {};
+            const key = pid + '_' + sid;
+            const p = j.people.find(x => x.id === pid);
+            const s = j.sessions.find(x => x.id === sid);
+            if (j.attendance[key]) {
+                delete j.attendance[key];
+                addLog('Снял "н" (' + p.name + ', ' + formatDate(s.date) + ') -> Был');
             } else {
-                journal.attendance[key] = true;
-                addLog('ПОСЕЩАЕМОСТЬ', '[' + journal.name + '] ' + person.name + ' (' + formatDate(session.date) + '): поставлено "н"');
+                j.attendance[key] = true;
+                addLog('Поставил "н" (' + p.name + ', ' + formatDate(s.date) + ')');
             }
             await saveToCloud();
         };
-        function formatDate(isoDate) {
-            if (!isoDate) return '';
-            const parts = isoDate.split('-');
-            return parts.length === 3 ? (parts[2] + '.' + parts[1] + '.' + parts[0].slice(2)) : isoDate;
-        }
 
+        function formatDate(d) {
+            if (!d) return '';
+            const p = d.split('-');
+            return p.length === 3 ? (p[2] + '.' + p[1] + '.' + p[0].slice(2)) : d;
+        }
         function renderJournalTable() {
             const container = document.getElementById('journalTableContainer');
-            const journal = journalsList.find(j => j.id === activeJournalId);
-
-            if (!journal) {
-                container.innerHTML = '<div style="padding: 2rem; text-align: center; color: var(--text-muted);">Нет доступных журналов. Войдите как Администратор (пароль 8888), чтобы создать первый журнал.</div>';
+            const j = journalsList.find(x => x.id === activeJournalId);
+            if (!j) {
+                container.innerHTML = '<div style="padding: 2rem; text-align: center; color: var(--text-muted);">Нет созданных журналов. Войдите как Администратор, чтобы создать первый журнал.</div>';
                 return;
             }
-
-            const people = journal.people || [];
-            const sessions = journal.sessions || [];
-            const attendance = journal.attendance || {};
-
+            const people = j.people || [], sessions = j.sessions || [], att = j.attendance || {};
             if (people.length === 0) {
-                container.innerHTML = '<div style="padding: 2rem; text-align: center; color: var(--text-muted);">В журнале <b>«' + escapeHtml(journal.name) + '»</b> пока нет участников. Перейдите во вкладку «Добавление людей и журналов».</div>';
+                container.innerHTML = '<div style="padding: 2rem; text-align: center; color: var(--text-muted);">В журнале <b>«' + escapeHtml(j.name) + '»</b> пока нет участников.</div>';
                 return;
             }
-
-            const isEditable = (currentRole === 'admin' || currentRole === 'dev');
+            const isEdit = (currentRole === 'admin' || currentRole === 'dev');
             let html = '<table><thead><tr><th class="sticky-col">№ / Участник</th>';
-
             sessions.forEach(s => {
-                const delBtn = isEditable ? '<button class="del-col-btn" title="Удалить дату" onclick="removeSession(\'' + s.id + '\')">✕</button>' : '';
-                html += '<th class="date-header"><div>' + formatDate(s.date) + '</div><span class="time">' + s.time + '</span>' + delBtn + '</th>';
+                const cText = s.comment ? escapeHtml(s.comment) : (isEdit ? '+ заметка' : '');
+                const cHtml = cText ? '<span class="comment ' + (isEdit ? 'editable' : '') + '" ' + (isEdit ? 'onclick="editSessionComment(\'' + s.id + '\')"' : '') + '>' + cText + '</span>' : '';
+                const delBtn = isEdit ? '<button class="del-col-btn" onclick="removeSession(\'' + s.id + '\')">✕</button>' : '';
+                html += '<th class="date-header"><div>' + formatDate(s.date) + '</div><span class="time">' + s.time + '</span>' + cHtml + delBtn + '</th>';
             });
+            html += '<th style="text-align:center;">Всего «н»</th></tr></thead><tbody>';
 
-            html += '<th style="text-align: center; width: 90px;">Всего «н»</th></tr></thead><tbody>';
-
-            people.forEach((person, index) => {
-                let totalAbsences = 0;
-                const delPersonBtn = isEditable ? '<button class="del-person-btn" title="Удалить участника" onclick="removePerson(\'' + person.id + '\')">✕</button>' : '';
-                html += '<tr class="person-row"><td class="sticky-col">' + (index + 1) + '. ' + escapeHtml(person.name) + delPersonBtn + '</td>';
-
-                sessions.forEach(session => {
-                    const key = person.id + '_' + session.id;
-                    const isAbsent = Boolean(attendance[key]);
-                    if (isAbsent) totalAbsences++;
-
-                    const cellClass = 'att-cell ' + (isAbsent ? 'absent ' : '') + (isEditable ? 'editable' : '');
-                    const clickAttr = isEditable ? 'onclick="toggleAttendance(\'' + person.id + '\', \'' + session.id + '\')"' : '';
-                    html += '<td class="' + cellClass + '" ' + clickAttr + '>' + (isAbsent ? 'н' : '') + '</td>';
+            people.forEach((p, idx) => {
+                let abs = 0;
+                const delP = isEdit ? '<button class="del-person-btn" onclick="removePerson(\'' + p.id + '\')">✕</button>' : '';
+                html += '<tr><td class="sticky-col">' + (idx + 1) + '. ' + escapeHtml(p.name) + delP + '</td>';
+                sessions.forEach(s => {
+                    const isAbs = Boolean(att[p.id + '_' + s.id]);
+                    if (isAbs) abs++;
+                    const cls = 'att-cell ' + (isAbs ? 'absent ' : '') + (isEdit ? 'editable' : '');
+                    const clk = isEdit ? 'onclick="toggleAttendance(\'' + p.id + '\', \'' + s.id + '\')"' : '';
+                    html += '<td class="' + cls + '" ' + clk + '>' + (isAbs ? 'н' : '') + '</td>';
                 });
-
-                const countColor = totalAbsences > 0 ? 'var(--danger)' : 'var(--text-muted)';
-                html += '<td style="text-align: center; font-weight: 700; color: ' + countColor + ';">' + totalAbsences + '</td></tr>';
+                html += '<td style="text-align:center; font-weight:700; color:' + (abs > 0 ? 'var(--danger)' : 'var(--text-muted)') + ';">' + abs + '</td></tr>';
             });
+            container.innerHTML = html + '</tbody></table>';
+        }
 
-            html += '</tbody></table>';
-            container.innerHTML = html;
+        window.addAdminName = async function() {
+            if (currentRole !== 'dev') return;
+            const inp = document.getElementById('newAdminNameInput');
+            const name = inp.value.trim();
+            if (!name) return;
+            if (!adminNames.includes(name)) {
+                adminNames.push(name);
+                inp.value = '';
+                addLog('Добавил админа: ' + name);
+                await saveToCloud();
+            } else alert('Такое имя уже есть!');
+        };
+
+        window.removeAdminName = async function(name) {
+            if (currentRole !== 'dev' || adminNames.length <= 1) return alert('Нельзя удалить последнего админа!');
+            adminNames = adminNames.filter(n => n !== name);
+            addLog('Удалил админа: ' + name);
+            await saveToCloud();
+        };
+
+        function renderAdminNames() {
+            const box = document.getElementById('adminNamesList');
+            if (!box) return;
+            box.innerHTML = adminNames.map(n => '<span class="admin-chip">' + escapeHtml(n) + '<button onclick="removeAdminName(\'' + escapeHtml(n) + '\')">✕</button></span>').join('');
         }
 
         function renderLogs() {
-            const consoleEl = document.getElementById('logConsole');
-            if (!consoleEl) return;
-            if (logsList.length === 0) {
-                consoleEl.innerHTML = '<div style="color: #64748b;">Логи пусты...</div>';
-                return;
-            }
-            consoleEl.innerHTML = logsList.map(l => 
-                '<div class="log-entry">' +
-                '<span class="log-time">[' + (l.timeStr || '') + ']</span> ' +
-                '<span class="log-role">[' + (l.role || '') + ']</span> ' +
-                '<span class="log-action">' + escapeHtml(l.action || '') + ':</span> ' +
-                '<span>' + escapeHtml(l.details || '') + '</span></div>'
-            ).join('');
+            const tbody = document.getElementById('logsTableBody');
+            if (!tbody) return;
+            tbody.innerHTML = logsList.length === 0
+                ? '<tr><td colspan="3" style="text-align:center; color:var(--text-muted);">Записей пока нет</td></tr>'
+                : logsList.map(l => '<tr><td style="color:var(--text-muted); white-space:nowrap;">' + escapeHtml(l.timeStr || '') + '</td><td><span class="badge-who">' + escapeHtml(l.who || 'Система') + '</span></td><td>' + escapeHtml(l.details || '') + '</td></tr>').join('');
         }
 
-        function updateRawDbView() {
-            if (currentRole === 'dev') {
-                const rawEl = document.getElementById('rawDbView');
-                if (rawEl) rawEl.textContent = JSON.stringify({ journals: journalsList, logsCount: logsList.length }, null, 2);
-            }
+        function renderVisits() {
+            const tbody = document.getElementById('visitsTableBody');
+            if (!tbody) return;
+            tbody.innerHTML = visitsList.length === 0
+                ? '<tr><td colspan="4" style="text-align:center; color:var(--text-muted);">Посещений пока нет</td></tr>'
+                : visitsList.map(v => '<tr><td style="color:var(--text-muted); white-space:nowrap;">' + escapeHtml(v.timeStr || '') + '</td><td>' + escapeHtml(v.ip || '') + '</td><td>' + escapeHtml(v.device || '') + '</td><td><span class="badge-visit">' + escapeHtml(v.role || '') + '</span></td></tr>').join('');
         }
 
-        window.clearLogs = async function() {
-            if (currentRole !== 'dev') return;
-            if (!confirm('Удалить все логи из облака?')) return;
-            logsList = [];
-            addLog('СИСТЕМА', 'Логи очищены разработчиком');
-            await saveToCloud();
-        };
+        window.clearLogs = async function() { if (currentRole === 'dev' && confirm('Очистить историю?')) { logsList = []; await saveToCloud(); } };
+        window.clearVisits = async function() { if (currentRole === 'dev' && confirm('Очистить посещения?')) { visitsList = []; await set(visitsRef, []); } };
 
         window.exportDB = function() {
             if (currentRole !== 'dev') return;
-            addLog('БАЗА ДАННЫХ', 'Экспорт резервной копии');
-            const exportObj = { journals: journalsList, logs: logsList };
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportObj, null, 2));
-            const dlAnchor = document.createElement('a');
-            dlAnchor.setAttribute("href", dataStr);
-            dlAnchor.setAttribute("download", "journal_backup_" + new Date().toISOString().slice(0,10) + ".json");
-            document.body.appendChild(dlAnchor);
-            dlAnchor.click();
-            dlAnchor.remove();
+            const a = document.createElement('a');
+            a.href = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ journals: journalsList, adminNames: adminNames, logs: logsList }, null, 2));
+            a.download = "journal_backup_" + new Date().toISOString().slice(0,10) + ".json";
+            a.click();
         };
 
-        window.importDB = function(event) {
-            if (currentRole !== 'dev') return;
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = async function(e) {
+        window.importDB = function(e) {
+            if (currentRole !== 'dev' || !e.target.files[0]) return;
+            const r = new FileReader();
+            r.onload = async function(ev) {
                 try {
-                    const imported = JSON.parse(e.target.result);
-                    if (imported && Array.isArray(imported.journals)) {
-                        journalsList = imported.journals;
-                        addLog('БАЗА ДАННЫХ', 'Импорт журналов в Firebase выполнен');
+                    const data = JSON.parse(ev.target.result);
+                    if (Array.isArray(data.journals)) {
+                        journalsList = data.journals;
+                        if (Array.isArray(data.adminNames)) adminNames = data.adminNames;
+                        addLog('Импортировал БД из JSON');
                         await saveToCloud();
-                        alert('Данные успешно загружены!');
-                    } else alert('Неверный формат JSON файла!');
-                } catch (err) { alert('Ошибка при чтении файла: ' + err.message); }
+                        alert('Успешно загружено!');
+                    }
+                } catch (err) { alert('Ошибка файла'); }
             };
-            reader.readAsText(file);
-            event.target.value = '';
+            r.readAsText(e.target.files[0]);
+            e.target.value = '';
         };
 
         window.resetDB = async function() {
-            if (currentRole !== 'dev') return;
-            if (!confirm('ВНИМАНИЕ! Это удалит ВСЕ журналы и логи. Продолжить?')) return;
-            journalsList = [];
-            logsList = [];
-            await saveToCloud();
-            alert('База данных очищена.');
+            if (currentRole === 'dev' && confirm('Удалить ВСЕ журналы и историю?')) {
+                journalsList = []; logsList = [];
+                await saveToCloud();
+            }
         };
 
-        function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
-
+        function escapeHtml(t) { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
         document.getElementById('repDate').value = new Date().toISOString().split('T')[0];
     </script>
 </body>
