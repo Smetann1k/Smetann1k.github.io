@@ -333,95 +333,72 @@
             </div>
         </div>
     </div>
-    <script type="module">
-              import { initializeApp } from "https://esm.sh/firebase@10.12.2/app";
-        import { 
-            getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, 
-            addDoc, onSnapshot, query, orderBy, limit, getDocs, writeBatch 
-        } from "https://esm.sh/firebase@10.12.2/firestore";
+        <script type="module">
+        const g = "https://www.gstatic" + ".com/firebasejs/10.8.0/";
+        const { initializeApp } = await import(g + "firebase-app.js");
+        const { getDatabase, ref, set, onValue } = await import(g + "firebase-database.js");
 
-
-
-        // ВСТАВЬТЕ ВАШ КОНФИГ FIREBASE СЮДА
-       const firebaseConfig = {
-  apiKey: "AIzaSyCodC_9HYezhHCVGTT9-wgDPpF-AFt9z2k",
-  authDomain: "journal-a3fc3.firebaseapp.com",
-  projectId: "journal-a3fc3",
-  storageBucket: "journal-a3fc3.firebasestorage.app",
-  messagingSenderId: "448434651670",
-  appId: "1:448434651670:web:26aed691e1fc127cef2b37"
-};
+        const firebaseConfig = {
+            apiKey: "AIzaSyCodC_9HYezhHCVGTT9-wgDPpF-AFt9z2k",
+            authDomain: "journal-a3fc3." + "firebaseapp.com",
+            databaseURL: "https://journal-a3fc3-default-rtdb." + "firebaseio.com",
+            projectId: "journal-a3fc3",
+            storageBucket: "journal-a3fc3." + "firebasestorage.app",
+            messagingSenderId: "448434651670",
+            appId: "1:448434651670:web:26aed691e1fc127cef2b37"
+        };
 
         const PASSWORDS = { admin: '8888', dev: '5232' };
-        let app, firestore;
         let currentRole = 'guest';
         let activeJournalId = null;
         let journalsList = [];
         let logsList = [];
 
         const statusEl = document.getElementById('syncStatus');
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        const dataRef = ref(db, 'rehearsalJournalData');
 
-        try {
-            if (firebaseConfig.apiKey === "ВАШ_API_KEY") {
-                statusEl.textContent = "Ошибка: Вставьте firebaseConfig в код!";
-                statusEl.className = "sync-status error";
-            } else {
-                app = initializeApp(firebaseConfig);
-                firestore = getFirestore(app);
-                initRealtimeListeners();
+        onValue(dataRef, (snapshot) => {
+            statusEl.textContent = "● Синхронизировано с Firebase";
+            statusEl.className = "sync-status online";
+
+            const val = snapshot.val() || {};
+            journalsList = Array.isArray(val.journals) ? val.journals : [];
+            logsList = Array.isArray(val.logs) ? val.logs : [];
+
+            if (journalsList.length > 0 && !journalsList.some(j => j.id === activeJournalId)) {
+                activeJournalId = journalsList[0].id;
+            } else if (journalsList.length === 0) {
+                activeJournalId = null;
             }
-        } catch (err) {
-            statusEl.textContent = "Ошибка подключения Firebase";
+
+            populateJournalSelects();
+            renderJournalTable();
+            renderLogs();
+            updateRawDbView();
+        }, (error) => {
+            statusEl.textContent = "Ошибка БД: " + error.message;
             statusEl.className = "sync-status error";
-        }
+        });
 
-        function initRealtimeListeners() {
-            onSnapshot(collection(firestore, "journals"), (snapshot) => {
-                statusEl.textContent = "● Синхронизировано с Firebase";
-                statusEl.className = "sync-status online";
-                journalsList = [];
-                snapshot.forEach((docSnap) => {
-                    journalsList.push({ id: docSnap.id, ...docSnap.data() });
-                });
-                journalsList.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-
-                if (journalsList.length > 0 && !journalsList.some(j => j.id === activeJournalId)) {
-                    activeJournalId = journalsList[0].id;
-                } else if (journalsList.length === 0) {
-                    activeJournalId = null;
-                }
-                populateJournalSelects();
-                renderJournalTable();
-                updateRawDbView();
-            }, () => {
-                statusEl.textContent = "Ошибка прав доступа Firestore";
-                statusEl.className = "sync-status error";
-            });
-
-            const logsQuery = query(collection(firestore, "logs"), orderBy("timestamp", "desc"), limit(200));
-            onSnapshot(logsQuery, (snapshot) => {
-                logsList = [];
-                snapshot.forEach((docSnap) => {
-                    logsList.push({ id: docSnap.id, ...docSnap.data() });
-                });
-                renderLogs();
-                updateRawDbView();
+        async function saveToCloud() {
+            await set(dataRef, {
+                journals: journalsList,
+                logs: logsList
             });
         }
 
-        async function addLog(action, details) {
-            if (!firestore) return;
+        function addLog(action, details) {
             const now = new Date();
             const timeStr = now.toLocaleDateString('ru-RU') + ' ' + now.toLocaleTimeString('ru-RU');
-            try {
-                await addDoc(collection(firestore, "logs"), {
-                    timestamp: Date.now(),
-                    timeStr: timeStr,
-                    role: currentRole.toUpperCase(),
-                    action: action,
-                    details: details
-                });
-            } catch (e) { console.error(e); }
+            logsList.unshift({
+                timeStr: timeStr,
+                role: currentRole.toUpperCase(),
+                action: action,
+                details: details
+            });
+            if (logsList.length > 200) logsList.pop();
         }
 
         window.openAuthModal = function() {
@@ -434,16 +411,18 @@
             document.getElementById('authModal').classList.remove('open');
         };
 
-        window.checkPassword = function() {
+        window.checkPassword = async function() {
             const pass = document.getElementById('passwordInput').value.trim();
             if (pass === PASSWORDS.admin) {
                 currentRole = 'admin';
                 addLog('АВТОРИЗАЦИЯ', 'Вход в режим Администратора');
+                await saveToCloud();
                 closeAuthModal();
                 updateUI();
             } else if (pass === PASSWORDS.dev) {
                 currentRole = 'dev';
                 addLog('АВТОРИЗАЦИЯ', 'Вход в режим Разработчика');
+                await saveToCloud();
                 closeAuthModal();
                 updateUI();
             } else {
@@ -451,8 +430,9 @@
             }
         };
 
-        window.logout = function() {
+        window.logout = async function() {
             addLog('АВТОРИЗАЦИЯ', 'Выход из режима (' + currentRole + ')');
+            await saveToCloud();
             currentRole = 'guest';
             switchTab('tab-journal', document.querySelector('.tab-btn'));
             updateUI();
@@ -468,7 +448,6 @@
                 updateRawDbView();
             }
         };
-
         function updateUI() {
             const badge = document.getElementById('roleBadge');
             const loginBtn = document.getElementById('loginBtn');
@@ -528,41 +507,40 @@
         };
 
         window.createNewJournal = async function() {
-            if (currentRole === 'guest' || !firestore) return;
+            if (currentRole === 'guest') return;
             const nameInput = document.getElementById('newJournalName');
             const name = nameInput.value.trim();
             if (!name) return alert('Введите название журнала!');
 
             const newId = 'j_' + Date.now();
-            try {
-                await setDoc(doc(firestore, "journals", newId), {
-                    name: name,
-                    createdAt: Date.now(),
-                    people: [],
-                    sessions: [],
-                    attendance: {}
-                });
-                activeJournalId = newId;
-                nameInput.value = '';
-                await addLog('ЖУРНАЛ', 'Создан журнал: "' + name + '"');
-                alert('Журнал "' + name + '" создан в Firebase!');
-            } catch (e) { alert('Ошибка: ' + e.message); }
+            journalsList.push({
+                id: newId,
+                name: name,
+                people: [],
+                sessions: [],
+                attendance: {}
+            });
+            activeJournalId = newId;
+            nameInput.value = '';
+            addLog('ЖУРНАЛ', 'Создан журнал: "' + name + '"');
+            await saveToCloud();
+            alert('Журнал "' + name + '" создан!');
         };
 
         window.deleteCurrentJournal = async function() {
-            if (currentRole === 'guest' || !firestore) return;
+            if (currentRole === 'guest') return;
             const journal = journalsList.find(j => j.id === activeJournalId);
             if (!journal) return;
 
-            if (confirm('Удалить журнал "' + journal.name + '" из Firebase безвозвратно?')) {
-                try {
-                    await deleteDoc(doc(firestore, "journals", journal.id));
-                    await addLog('ЖУРНАЛ', 'Удален журнал: "' + journal.name + '"');
-                } catch (e) { alert('Ошибка удаления: ' + e.message); }
+            if (confirm('Удалить журнал "' + journal.name + '" безвозвратно?')) {
+                journalsList = journalsList.filter(j => j.id !== journal.id);
+                addLog('ЖУРНАЛ', 'Удален журнал: "' + journal.name + '"');
+                await saveToCloud();
             }
         };
+
         window.bulkAddPeople = async function() {
-            if (currentRole === 'guest' || !firestore) return;
+            if (currentRole === 'guest') return;
             const targetId = document.getElementById('targetJournalSelect').value;
             const journal = journalsList.find(j => j.id === targetId);
             if (!journal) return alert('Сначала создайте и выберите журнал!');
@@ -570,16 +548,16 @@
             const rawText = document.getElementById('bulkPeopleInput').value;
             if (!rawText.trim()) return alert('Вставьте список людей!');
 
+            if (!journal.people) journal.people = [];
             const lines = rawText.split(/[\n,;]+/);
-            const updatedPeople = [...(journal.people || [])];
             let addedCount = 0;
 
             lines.forEach(line => {
                 let cleanName = line.replace(/^[\s\d\.\)\-\•\*]+/, '').trim();
                 if (cleanName.length > 0) {
-                    const exists = updatedPeople.some(p => p.name.toLowerCase() === cleanName.toLowerCase());
+                    const exists = journal.people.some(p => p.name.toLowerCase() === cleanName.toLowerCase());
                     if (!exists) {
-                        updatedPeople.push({
+                        journal.people.push({
                             id: 'p_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
                             name: cleanName
                         });
@@ -589,35 +567,33 @@
             });
 
             if (addedCount > 0) {
-                updatedPeople.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
-                try {
-                    await updateDoc(doc(firestore, "journals", journal.id), { people: updatedPeople });
-                    document.getElementById('bulkPeopleInput').value = '';
-                    activeJournalId = journal.id;
-                    await addLog('УЧАСТНИКИ', 'Добавлено ' + addedCount + ' чел. в журнал "' + journal.name + '"');
-                    alert('Успешно добавлено человек: ' + addedCount);
-                } catch (e) { alert('Ошибка сохранения: ' + e.message); }
+                journal.people.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+                document.getElementById('bulkPeopleInput').value = '';
+                activeJournalId = journal.id;
+                addLog('УЧАСТНИКИ', 'Добавлено ' + addedCount + ' чел. в "' + journal.name + '"');
+                await saveToCloud();
+                alert('Успешно добавлено человек: ' + addedCount);
             } else {
                 alert('Новых имен не найдено (все уже есть в списке).');
             }
         };
 
         window.removePerson = async function(personId) {
-            if (currentRole === 'guest' || !firestore) return;
+            if (currentRole === 'guest') return;
             const journal = journalsList.find(j => j.id === activeJournalId);
-            if (!journal) return;
-            const person = (journal.people || []).find(p => p.id === personId);
+            if (!journal || !journal.people) return;
+            const person = journal.people.find(p => p.id === personId);
             if (!person) return;
 
             if (confirm('Удалить участника "' + person.name + '" из журнала?')) {
-                const updatedPeople = journal.people.filter(p => p.id !== personId);
-                await updateDoc(doc(firestore, "journals", journal.id), { people: updatedPeople });
-                await addLog('УЧАСТНИКИ', 'Удален участник "' + person.name + '" из "' + journal.name + '"');
+                journal.people = journal.people.filter(p => p.id !== personId);
+                addLog('УЧАСТНИКИ', 'Удален участник "' + person.name + '" из "' + journal.name + '"');
+                await saveToCloud();
             }
         };
 
         window.addRehearsalSession = async function() {
-            if (currentRole === 'guest' || !firestore) return;
+            if (currentRole === 'guest') return;
             const journal = journalsList.find(j => j.id === activeJournalId);
             if (!journal) return alert('Выберите журнал!');
 
@@ -625,47 +601,46 @@
             const timeVal = document.getElementById('repTime').value;
             if (!dateVal) return alert('Укажите дату репетиции!');
 
-            const updatedSessions = [...(journal.sessions || [])];
-            updatedSessions.push({ id: 's_' + Date.now(), date: dateVal, time: timeVal || '--:--' });
-            updatedSessions.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+            if (!journal.sessions) journal.sessions = [];
+            journal.sessions.push({ id: 's_' + Date.now(), date: dateVal, time: timeVal || '--:--' });
+            journal.sessions.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
 
-            await updateDoc(doc(firestore, "journals", journal.id), { sessions: updatedSessions });
-            await addLog('РЕПЕТИЦИЯ', 'Добавлена репетиция (' + dateVal + ' ' + timeVal + ') в "' + journal.name + '"');
+            addLog('РЕПЕТИЦИЯ', 'Добавлена репетиция (' + dateVal + ' ' + timeVal + ') в "' + journal.name + '"');
+            await saveToCloud();
         };
 
         window.removeSession = async function(sessionId) {
-            if (currentRole === 'guest' || !firestore) return;
+            if (currentRole === 'guest') return;
             const journal = journalsList.find(j => j.id === activeJournalId);
-            if (!journal) return;
-            const session = (journal.sessions || []).find(s => s.id === sessionId);
+            if (!journal || !journal.sessions) return;
+            const session = journal.sessions.find(s => s.id === sessionId);
 
             if (confirm('Удалить репетицию от ' + formatDate(session.date) + ' (' + session.time + ')?')) {
-                const updatedSessions = journal.sessions.filter(s => s.id !== sessionId);
-                await updateDoc(doc(firestore, "journals", journal.id), { sessions: updatedSessions });
-                await addLog('РЕПЕТИЦИЯ', 'Удалена репетиция (' + session.date + ' ' + session.time + ') из "' + journal.name + '"');
+                journal.sessions = journal.sessions.filter(s => s.id !== sessionId);
+                addLog('РЕПЕТИЦИЯ', 'Удалена репетиция (' + session.date + ' ' + session.time + ') из "' + journal.name + '"');
+                await saveToCloud();
             }
         };
+
         window.toggleAttendance = async function(personId, sessionId) {
-            if (currentRole === 'guest' || !firestore) return;
+            if (currentRole === 'guest') return;
             const journal = journalsList.find(j => j.id === activeJournalId);
             if (!journal) return;
 
+            if (!journal.attendance) journal.attendance = {};
             const key = personId + '_' + sessionId;
-            const updatedAttendance = { ...(journal.attendance || {}) };
             const person = journal.people.find(p => p.id === personId);
             const session = journal.sessions.find(s => s.id === sessionId);
 
-            if (updatedAttendance[key]) {
-                delete updatedAttendance[key];
-                await updateDoc(doc(firestore, "journals", journal.id), { attendance: updatedAttendance });
+            if (journal.attendance[key]) {
+                delete journal.attendance[key];
                 addLog('ПОСЕЩАЕМОСТЬ', '[' + journal.name + '] ' + person.name + ' (' + formatDate(session.date) + '): снята "н" (БЫЛ)');
             } else {
-                updatedAttendance[key] = true;
-                await updateDoc(doc(firestore, "journals", journal.id), { attendance: updatedAttendance });
+                journal.attendance[key] = true;
                 addLog('ПОСЕЩАЕМОСТЬ', '[' + journal.name + '] ' + person.name + ' (' + formatDate(session.date) + '): поставлено "н"');
             }
+            await saveToCloud();
         };
-
         function formatDate(isoDate) {
             if (!isoDate) return '';
             const parts = isoDate.split('-');
@@ -677,7 +652,7 @@
             const journal = journalsList.find(j => j.id === activeJournalId);
 
             if (!journal) {
-                container.innerHTML = '<div style="padding: 2rem; text-align: center; color: var(--text-muted);">Нет доступных журналов в Firebase. Войдите как Администратор, чтобы создать первый журнал.</div>';
+                container.innerHTML = '<div style="padding: 2rem; text-align: center; color: var(--text-muted);">Нет доступных журналов. Войдите как Администратор (пароль 8888), чтобы создать первый журнал.</div>';
                 return;
             }
 
@@ -703,7 +678,6 @@
             people.forEach((person, index) => {
                 let totalAbsences = 0;
                 const delPersonBtn = isEditable ? '<button class="del-person-btn" title="Удалить участника" onclick="removePerson(\'' + person.id + '\')">✕</button>' : '';
-                
                 html += '<tr class="person-row"><td class="sticky-col">' + (index + 1) + '. ' + escapeHtml(person.name) + delPersonBtn + '</td>';
 
                 sessions.forEach(session => {
@@ -723,11 +697,12 @@
             html += '</tbody></table>';
             container.innerHTML = html;
         }
+
         function renderLogs() {
             const consoleEl = document.getElementById('logConsole');
             if (!consoleEl) return;
             if (logsList.length === 0) {
-                consoleEl.innerHTML = '<div style="color: #64748b;">Логи в Firebase пусты...</div>';
+                consoleEl.innerHTML = '<div style="color: #64748b;">Логи пусты...</div>';
                 return;
             }
             consoleEl.innerHTML = logsList.map(l => 
@@ -747,30 +722,28 @@
         }
 
         window.clearLogs = async function() {
-            if (currentRole !== 'dev' || !firestore) return;
-            if (!confirm('Удалить все логи из облака Firebase?')) return;
-            const snap = await getDocs(collection(firestore, "logs"));
-            const batch = writeBatch(firestore);
-            snap.forEach(d => batch.delete(d.ref));
-            await batch.commit();
-            await addLog('СИСТЕМА', 'Логи очищены разработчиком');
+            if (currentRole !== 'dev') return;
+            if (!confirm('Удалить все логи из облака?')) return;
+            logsList = [];
+            addLog('СИСТЕМА', 'Логи очищены разработчиком');
+            await saveToCloud();
         };
 
         window.exportDB = function() {
             if (currentRole !== 'dev') return;
-            addLog('БАЗА ДАННЫХ', 'Экспорт резервной копии из Firebase');
+            addLog('БАЗА ДАННЫХ', 'Экспорт резервной копии');
             const exportObj = { journals: journalsList, logs: logsList };
             const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportObj, null, 2));
             const dlAnchor = document.createElement('a');
             dlAnchor.setAttribute("href", dataStr);
-            dlAnchor.setAttribute("download", "firebase_journal_backup_" + new Date().toISOString().slice(0,10) + ".json");
+            dlAnchor.setAttribute("download", "journal_backup_" + new Date().toISOString().slice(0,10) + ".json");
             document.body.appendChild(dlAnchor);
             dlAnchor.click();
             dlAnchor.remove();
         };
 
         window.importDB = function(event) {
-            if (currentRole !== 'dev' || !firestore) return;
+            if (currentRole !== 'dev') return;
             const file = event.target.files[0];
             if (!file) return;
             const reader = new FileReader();
@@ -778,15 +751,10 @@
                 try {
                     const imported = JSON.parse(e.target.result);
                     if (imported && Array.isArray(imported.journals)) {
-                        const batch = writeBatch(firestore);
-                        imported.journals.forEach(j => {
-                            const jId = j.id || ('j_' + Date.now() + Math.random().toString(36).substr(2, 4));
-                            const { id, ...dataWithoutId } = j;
-                            batch.set(doc(firestore, "journals", jId), dataWithoutId);
-                        });
-                        await batch.commit();
-                        await addLog('БАЗА ДАННЫХ', 'Импорт журналов в Firebase выполнен');
-                        alert('Данные успешно загружены в Firebase!');
+                        journalsList = imported.journals;
+                        addLog('БАЗА ДАННЫХ', 'Импорт журналов в Firebase выполнен');
+                        await saveToCloud();
+                        alert('Данные успешно загружены!');
                     } else alert('Неверный формат JSON файла!');
                 } catch (err) { alert('Ошибка при чтении файла: ' + err.message); }
             };
@@ -795,15 +763,12 @@
         };
 
         window.resetDB = async function() {
-            if (currentRole !== 'dev' || !firestore) return;
-            if (!confirm('ВНИМАНИЕ! Это удалит ВСЕ журналы и логи из базы Firebase. Продолжить?')) return;
-            const batch = writeBatch(firestore);
-            const jSnap = await getDocs(collection(firestore, "journals"));
-            jSnap.forEach(d => batch.delete(d.ref));
-            const lSnap = await getDocs(collection(firestore, "logs"));
-            lSnap.forEach(d => batch.delete(d.ref));
-            await batch.commit();
-            alert('База данных Firebase полностью очищена.');
+            if (currentRole !== 'dev') return;
+            if (!confirm('ВНИМАНИЕ! Это удалит ВСЕ журналы и логи. Продолжить?')) return;
+            journalsList = [];
+            logsList = [];
+            await saveToCloud();
+            alert('База данных очищена.');
         };
 
         function escapeHtml(text) {
