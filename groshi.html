@@ -6,11 +6,16 @@
     <title>Учет сдачи и расхода средств</title>
     <style>
         body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f4f7f6; color: #333; max-width: 900px; margin: 20px auto; padding: 15px; }
-        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; }
         h1 { color: #2c3e50; margin: 0; font-size: 24px; }
         h2 { color: #2c3e50; font-size: 19px; margin: 30px 0 15px 0; }
         .auth-btn { background: #34495e; color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; }
         .auth-btn.logged-in { background: #27ae60; }
+        .dev-toolbar { display: none; background: #2c3e50; color: white; padding: 12px 15px; border-radius: 10px; margin-bottom: 20px; gap: 10px; flex-wrap: wrap; align-items: center; }
+        .dev-toolbar.visible { display: flex; }
+        .dev-toolbar span { font-size: 13px; font-weight: bold; color: #ecf0f1; margin-right: auto; }
+        .dev-btn { background: #3498db; color: white; border: none; padding: 7px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: bold; }
+        .dev-btn.danger { background: #e74c3c; }
         .kassa-container { display: flex; gap: 15px; margin-bottom: 15px; flex-wrap: wrap; }
         .kassa-card { flex: 1; min-width: 160px; background: #fff; padding: 18px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); text-align: center; border-top: 4px solid #3498db; }
         .kassa-card.cash { border-top-color: #2ecc71; }
@@ -55,15 +60,27 @@
         .clear-all-wrap.visible { display: block; }
         .clear-all-btn { background: none; border: 1px solid #e74c3c; color: #e74c3c; padding: 6px 12px; font-size: 13px; cursor: pointer; }
         .loading { text-align: center; padding: 20px; color: #7f8c8d; font-weight: bold; }
-        .logs-section { display: none; margin-top: 40px; border-top: 2px dashed #ccc; padding-top: 15px; }
-        .logs-section.visible { display: block; }
+        .dev-section { display: none; margin-top: 35px; border-top: 2px dashed #ccc; padding-top: 15px; }
+        .dev-section.visible { display: block; }
         .log-badge { background: #34495e; color: white; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+        .role-dev { background: #8e44ad; }
+        .role-admin { background: #27ae60; }
+        .role-guest { background: #95a5a6; }
     </style>
 </head>
 <body>
     <div class="top-bar">
         <h1>Мониторинг сдачи и расхода денег</h1>
         <button class="auth-btn" id="authBtn" onclick="toggleAdmin()">Войти (Админ)</button>
+    </div>
+
+    <!-- Панель быстрого управления для Разработчика -->
+    <div class="dev-toolbar" id="devToolbar">
+        <span>Режим разработчика</span>
+        <button class="dev-btn" onclick="scrollToBlock('logsSection')">История правок</button>
+        <button class="dev-btn" onclick="scrollToBlock('visitsSection')">Журнал входов</button>
+        <button class="dev-btn danger" onclick="clearLogs()">Стереть правки</button>
+        <button class="dev-btn danger" onclick="clearVisits()">Стереть входы</button>
     </div>
 
     <div class="kassa-container">
@@ -155,20 +172,27 @@
         <tbody id="expenseBody"><tr><td colspan="5" class="loading">Расходов пока нет</td></tr></tbody>
     </table>
 
-    <div class="logs-section" id="logsSection">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <h2 style="margin:0;">История изменений (только для разработчика)</h2>
-            <button class="clear-all-btn" onclick="clearLogs()">Очистить историю</button>
-        </div>
+    <!-- Скрытый блок истории правок (только для Разработчика) -->
+    <div class="dev-section" id="logsSection">
+        <h2 style="margin:0 0 10px 0;">История изменений (только для разработчика)</h2>
         <table>
             <thead><tr><th>Время</th><th>Кто</th><th>Действие</th></tr></thead>
             <tbody id="logsBody"><tr><td colspan="3" class="loading">Записей пока нет</td></tr></tbody>
         </table>
     </div>
+
+    <!-- Скрытый блок журнала посещений (только для Разработчика) -->
+    <div class="dev-section" id="visitsSection">
+        <h2 style="margin:0 0 10px 0;">Журнал посещений (только для разработчика)</h2>
+        <table>
+            <thead><tr><th>Время</th><th>IP-адрес</th><th>Устройство / Браузер</th><th>Роль</th></tr></thead>
+            <tbody id="visitsBody"><tr><td colspan="4" class="loading">Посещений пока нет</td></tr></tbody>
+        </table>
+    </div>
     <script type="module">
         const g = "https://www.gstatic" + ".com/firebasejs/10.8.0/";
         const { initializeApp } = await import(g + "firebase-app.js");
-        const { getDatabase, ref, set, onValue } = await import(g + "firebase-database.js");
+        const { getDatabase, ref, set, onValue, push } = await import(g + "firebase-database.js");
 
         const firebaseConfig = {
             apiKey: "AIzaSyBkd2PQRGU7koTzZWi-SqBSV-s-0bMZhqM",
@@ -181,18 +205,20 @@
         };
 
         const ADMIN_PASSWORD = "8888";
-        const SUPERVISOR_PASSWORD = "5232";
+        const DEV_PASSWORD = "5232";
 
         const app = initializeApp(firebaseConfig);
         const db = getDatabase(app);
         const dataRef = ref(db, 'groshiData');
+        const visitsRef = ref(db, 'groshiVisits');
 
-        let records = [], expenses = [], transfers = [], logs = [];
+        let records = [], expenses = [], transfers = [], logs = [], visits = [];
         let defaultAmount = 0;
         let role = localStorage.getItem('groshiRole') || 'guest';
         let adminName = localStorage.getItem('groshiAdminName') || 'Админ';
 
         updateAdminUI();
+        logVisit();
 
         onValue(dataRef, (snapshot) => {
             const data = snapshot.val();
@@ -209,7 +235,47 @@
             window.renderAll();
         });
 
-        function canEdit() { return role === 'admin' || role === 'supervisor'; }
+        onValue(visitsRef, (snapshot) => {
+            const val = snapshot.val();
+            visits = val ? Object.values(val).reverse() : [];
+            window.renderAll();
+        });
+
+        function getDeviceInfo() {
+            const ua = navigator.userAgent;
+            let os = "Неизвестная ОС";
+            if (/iPhone|iPad|iPod/i.test(ua)) os = "iPhone / iPad";
+            else if (/Android/i.test(ua)) os = "Android";
+            else if (/Windows/i.test(ua)) os = "Windows";
+            else if (/Mac/i.test(ua)) os = "Mac";
+            else if (/Linux/i.test(ua)) os = "Linux";
+
+            let br = "Браузер";
+            if (/YaBrowser/i.test(ua)) br = "Яндекс";
+            else if (/Edg/i.test(ua)) br = "Edge";
+            else if (/OPR|Opera/i.test(ua)) br = "Opera";
+            else if (/Chrome/i.test(ua)) br = "Chrome";
+            else if (/Safari/i.test(ua)) br = "Safari";
+            else if (/Firefox/i.test(ua)) br = "Firefox";
+            return os + " (" + br + ")";
+        }
+
+        async function logVisit(customRoleText) {
+            if (!customRoleText && sessionStorage.getItem('groshiVisited')) return;
+            sessionStorage.setItem('groshiVisited', '1');
+            let ip = "IP скрыт";
+            try {
+                const res = await fetch("https://api.ipify" + ".org?format=json");
+                const json = await res.json();
+                if (json && json.ip) ip = json.ip;
+            } catch (e) {}
+            const now = new Date();
+            const timeStr = now.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' }) + ' ' +
+                            now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+            let rText = customRoleText || (role === 'dev' ? 'Разработчик (' + adminName + ')' : (role === 'admin' ? 'Админ (' + adminName + ')' : 'Гость'));
+            push(visitsRef, { time: timeStr, ip: ip, device: getDeviceInfo(), role: rText });
+        }
+        function canEdit() { return role === 'admin' || role === 'dev'; }
 
         function addLog(actionText) {
             const now = new Date();
@@ -224,6 +290,11 @@
             set(dataRef, { records: records, expenses: expenses, transfers: transfers, logs: logs, defaultAmount: defaultAmount });
         }
 
+        window.scrollToBlock = function(id) {
+            const el = document.getElementById(id);
+            if (el) el.scrollIntoView({ behavior: 'smooth' });
+        };
+
         window.toggleAdmin = function() {
             if (canEdit()) {
                 role = 'guest';
@@ -231,13 +302,14 @@
                 updateAdminUI();
                 window.renderAll();
             } else {
-                const pass = prompt("Введите пароль (админа или разработчика ):");
-                if (pass === SUPERVISOR_PASSWORD) {
-                    const nameInput = prompt("Вход как Разработчик. Ваше имя:", adminName);
+                const pass = prompt("Введите пароль (админа или разработчика):");
+                if (pass === DEV_PASSWORD) {
+                    const nameInput = prompt("Вход как Разработчик. Ваше имя:", adminName.replace(" (Разработчик)", ""));
                     adminName = (nameInput && nameInput.trim()) ? nameInput.trim() + " (Разработчик)" : "Разработчик";
-                    role = 'supervisor';
-                    localStorage.setItem('groshiRole', 'supervisor');
+                    role = 'dev';
+                    localStorage.setItem('groshiRole', 'dev');
                     localStorage.setItem('groshiAdminName', adminName);
+                    logVisit(adminName);
                     updateAdminUI();
                     window.renderAll();
                 } else if (pass === ADMIN_PASSWORD) {
@@ -246,6 +318,7 @@
                     role = 'admin';
                     localStorage.setItem('groshiRole', 'admin');
                     localStorage.setItem('groshiAdminName', adminName);
+                    logVisit("Админ (" + adminName + ")");
                     updateAdminUI();
                     window.renderAll();
                 } else if (pass !== null) {
@@ -260,15 +333,18 @@
             const cell = canEdit() ? 'table-cell' : 'none';
             btn.innerText = canEdit() ? "Выйти (" + adminName + ")" : "Войти (Админ)";
             btn.className = canEdit() ? "auth-btn logged-in" : "auth-btn";
+            document.getElementById('devToolbar').className = role === 'dev' ? "dev-toolbar visible" : "dev-toolbar";
             document.getElementById('adminControls').className = "controls-grid " + show;
             document.getElementById('expenseForm').className = "inline-form " + show;
             document.getElementById('transferForm').className = "inline-form " + show;
             document.getElementById('clearAllWrap').className = "clear-all-wrap " + show;
-            document.getElementById('logsSection').className = role === 'supervisor' ? "logs-section visible" : "logs-section";
+            document.getElementById('logsSection').className = role === 'dev' ? "dev-section visible" : "dev-section";
+            document.getElementById('visitsSection').className = role === 'dev' ? "dev-section visible" : "dev-section";
             document.getElementById('actionCol').style.display = cell;
             document.getElementById('expActionCol').style.display = cell;
             document.getElementById('trfActionCol').style.display = cell;
         }
+
         window.applyAmountToAll = function() {
             const val = document.getElementById('defaultAmountInput').value;
             defaultAmount = val ? parseFloat(val) : 0;
@@ -288,7 +364,6 @@
             addLog('Добавил людей в список: ' + lines.length + ' чел.');
             saveToCloud();
         };
-
         window.updateMethod = function(id, m) {
             const r = records.find(x => x.id === id);
             if (r) {
@@ -353,18 +428,23 @@
         };
 
         window.clearLogs = function() {
-            if (role === 'supervisor' && logs.length > 0 && confirm('Очистить историю?')) { logs = []; saveToCloud(); }
+            if (role === 'dev' && logs.length > 0 && confirm('Стереть историю правок?')) { logs = []; saveToCloud(); }
+        };
+
+        window.clearVisits = function() {
+            if (role === 'dev' && visits.length > 0 && confirm('Стереть журнал посещений?')) { set(visitsRef, null); }
         };
         window.renderAll = function() {
             const tbody = document.getElementById('tableBody');
             const trfBody = document.getElementById('transferBody');
             const expBody = document.getElementById('expenseBody');
             const logsBody = document.getElementById('logsBody');
+            const visitsBody = document.getElementById('visitsBody');
             const q = document.getElementById('searchInput').value.toLowerCase().trim();
             const f = document.getElementById('statusFilter').value;
             const edit = canEdit();
 
-            tbody.innerHTML = ''; trfBody.innerHTML = ''; expBody.innerHTML = ''; logsBody.innerHTML = '';
+            tbody.innerHTML = ''; trfBody.innerHTML = ''; expBody.innerHTML = ''; logsBody.innerHTML = ''; visitsBody.innerHTML = '';
             let cashIn = 0, cardIn = 0, paid = 0, unpaid = 0, cashOut = 0, cardOut = 0, cashDelta = 0, cardDelta = 0;
 
             records.forEach(r => {
@@ -420,12 +500,23 @@
                 expBody.appendChild(tr);
             });
 
-            if (role === 'supervisor') {
+            if (role === 'dev') {
                 if (logs.length === 0) logsBody.innerHTML = '<tr><td colspan="3" class="loading">Записей пока нет</td></tr>';
                 else logs.forEach(l => {
                     const tr = document.createElement('tr');
                     tr.innerHTML = '<td style="color:#7f8c8d;font-size:13px;">' + escapeHtml(l.time) + '</td><td><span class="log-badge">' + escapeHtml(l.user) + '</span></td><td>' + escapeHtml(l.action) + '</td>';
                     logsBody.appendChild(tr);
+                });
+
+                if (visits.length === 0) visitsBody.innerHTML = '<tr><td colspan="4" class="loading">Посещений пока нет</td></tr>';
+                else visits.forEach(v => {
+                    const rText = v.role || 'Гость';
+                    let bClass = 'role-guest';
+                    if (rText.indexOf('Разработчик') !== -1) bClass = 'role-dev';
+                    else if (rText.indexOf('Админ') !== -1) bClass = 'role-admin';
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = '<td style="color:#7f8c8d;font-size:13px;">' + escapeHtml(v.time) + '</td><td><code>' + escapeHtml(v.ip) + '</code></td><td>' + escapeHtml(v.device) + '</td><td><span class="log-badge ' + bClass + '">' + escapeHtml(rText) + '</span></td>';
+                    visitsBody.appendChild(tr);
                 });
             }
 
