@@ -334,11 +334,12 @@
         </div>
     </div>
     <script type="module">
-          import { initializeApp } from "https://jsdelivr.net";
+             import { initializeApp } from "https://unpkg.com";
         import { 
             getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, 
             addDoc, onSnapshot, query, orderBy, limit, getDocs, writeBatch 
-        } from "https://jsdelivr.net";
+        } from "https://unpkg.com";
+
 
         // ВСТАВЬТЕ ВАШ КОНФИГ FIREBASE СЮДА
        const firebaseConfig = {
