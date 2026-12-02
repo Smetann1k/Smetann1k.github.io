@@ -231,9 +231,9 @@
                 updateAdminUI();
                 window.renderAll();
             } else {
-                const pass = prompt("Введите пароль (админа или супервайзера):");
+                const pass = prompt("Введите пароль (админа или разработчика ):");
                 if (pass === SUPERVISOR_PASSWORD) {
-                    const nameInput = prompt("Вход как Супервайзер. Ваше имя:", adminName);
+                    const nameInput = prompt("Вход как Разработчик. Ваше имя:", adminName);
                     adminName = (nameInput && nameInput.trim()) ? nameInput.trim() + " (Супервайзер)" : "Супервайзер";
                     role = 'supervisor';
                     localStorage.setItem('groshiRole', 'supervisor');
@@ -241,7 +241,7 @@
                     updateAdminUI();
                     window.renderAll();
                 } else if (pass === ADMIN_PASSWORD) {
-                    const nameInput = prompt("Введите ваше имя (для отчета):", adminName.replace(" (Супервайзер)", ""));
+                    const nameInput = prompt("Введите ваше имя (для отчета):", adminName.replace(" (Разработчик)", ""));
                     adminName = (nameInput && nameInput.trim()) ? nameInput.trim() : "Админ";
                     role = 'admin';
                     localStorage.setItem('groshiRole', 'admin');
